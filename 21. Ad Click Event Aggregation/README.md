@@ -343,27 +343,25 @@ There is no perfect solution, we need to consider trade-offs:
 
 Since data accuracy is important, we'll use the event time for aggregation.
 
-To mitigate the issue of delayed events, a technique called "watermark" can be leveraged.
+#### Watermarks and allowed lateness
 
-In the example below, event 2 misses the window where it needs to be aggregated:
-
-<div style="margin-left:3rem">
-    <img src="./images/watermark-technique.png" alt="watermark-technique" width="500" />
-</div>
-
-However, if we purposefully extend the aggregation window, we can reduce the likelihood of missed events.
-The extended part of a window is called a "watermark":
+Event 2 occurred in the first minute but was processed after the 60-second mark. If we finalize the first count at 60 seconds of processing time, we miss that click.
 
 <div style="margin-left:3rem">
-    <img src="./images/watermark-2.png" alt="watermark-2" width="500" />
+    <img src="./images/watermark-technique.png" alt="The first count excludes event 2 because it arrived after the processing deadline" width="500" />
 </div>
 
- - Short watermark increases likelihood of missed events, but reduces latency
- - Longer watermark reduces likelihood of missed events, but increases latency
+A **watermark** estimates progress in event time. Once it passes the end of a window, subsequent arrivals for that window count as late. Delaying the watermark can include more clicks in the on-time result at the cost of higher latency.
 
-There is always likelihood of missed events, regardless of the watermark's size. But there is no use in optimizing for such low-probability events.
+**Allowed lateness** sets how far the watermark may advance past the window end while the pipeline still accepts updates. With 15 seconds of allowed lateness, a click from the first minute can still update its count when the watermark is at 68 seconds. Once the watermark passes 75 seconds, that window expires.
 
-We can instead resolve such inconsistencies by doing end-of-day reconciliation.
+<div style="margin-left:3rem">
+    <img src="./images/watermark-2.png" alt="The shaded intervals illustrate extra time to account for delayed clicks 2 and 5" width="500" />
+</div>
+
+The shaded intervals illustrate extra time for delayed clicks. The event-time boundaries stay fixed. Events 2 and 5 still belong to windows 1 and 3 respectively. A trigger determines when to publish corrections. For clicks received after expiration, reconcile the counts against the raw event log at the end of the day.
+
+See the [Apache Beam Programming Guide, §§8.4 and 9.4.2](https://beam.apache.org/documentation/programming-guide/) for watermarks and late data.
 
 ### **Aggregation window**
 There are four types of window functions:

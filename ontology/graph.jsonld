@@ -1,0 +1,6110 @@
+{
+  "@context": {
+    "@vocab": "https://github.com/hyungkishin/system-design-notes/tree/main/ontology#",
+    "enables": "urn:sdnotes:predicate:enables",
+    "supports": "urn:sdnotes:predicate:supports",
+    "requires": "urn:sdnotes:predicate:requires",
+    "checks": "urn:sdnotes:predicate:checks",
+    "reduces": "urn:sdnotes:predicate:reduces",
+    "uses": "urn:sdnotes:predicate:uses",
+    "increases": "urn:sdnotes:predicate:increases",
+    "kind": "urn:sdnotes:predicate:kind",
+    "insufficient": "urn:sdnotes:predicate:insufficient",
+    "affects": "urn:sdnotes:predicate:affects"
+  },
+  "@graph": [
+    {
+      "@id": "urn:sdnotes:scale",
+      "@type": "Concept",
+      "label": "수평 확장",
+      "definition": "서버를 추가해 요청이나 데이터를 분담한다.",
+      "caution": "모든 서버에서 같은 DB 행을 잠그면 서버 수를 늘려도 그 행의 갱신 속도는 늘지 않는다.",
+      "aliases": [
+        "Horizontal scaling",
+        "스케일 아웃",
+        "scale out"
+      ],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:balance",
+      "@type": "Concept",
+      "label": "부하 분산",
+      "definition": "정상적으로 처리할 수 있는 서버에 연결 또는 요청을 나눠 보낸다.",
+      "caution": "연결 수가 같아도 요청당 처리 시간이나 전송량이 다르면 부하가 한쪽에 몰린다.",
+      "aliases": [
+        "Load balancing",
+        "로드 밸런싱",
+        "LB"
+      ],
+      "keywords": [
+        "로드 밸런서"
+      ],
+      "enables": [
+        {
+          "@id": "urn:sdnotes:scale"
+        }
+      ],
+      "supports": [
+        {
+          "@id": "urn:sdnotes:failover"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:failover",
+      "@type": "Concept",
+      "label": "장애 조치",
+      "definition": "장애를 감지한 뒤 다른 노드나 영역에서 요청 처리를 이어 간다.",
+      "caution": "대기 장비가 있어도 전환에 시간이 걸린다. 기존 연결과 처리 중인 요청의 복구 여부도 따로 확인한다.",
+      "aliases": [
+        "Failover",
+        "페일오버",
+        "장애 전환"
+      ],
+      "keywords": [
+        "이중화"
+      ],
+      "requires": [
+        {
+          "@id": "urn:sdnotes:capacity"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:capacity",
+      "@type": "Concept",
+      "label": "용량 산정",
+      "definition": "요청량과 건당 비용으로 필요한 CPU, 메모리, 대역폭, 저장 공간을 추정한다.",
+      "caution": "평균치만으로 증설 시점을 정하면 특정 시간대와 장애 복구 중의 부하를 놓친다.",
+      "aliases": [
+        "Capacity planning",
+        "규모 추정"
+      ],
+      "keywords": [
+        "처리 용량"
+      ],
+      "supports": [
+        {
+          "@id": "urn:sdnotes:slo"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:latency",
+      "@type": "Concept",
+      "label": "응답 지연",
+      "definition": "요청을 시작한 시점부터 지정한 결과를 받기까지 걸린 시간이다.",
+      "caution": "외부 API가 요청을 접수할 때까지의 시간과 사용자에게 결과가 도달할 때까지의 시간은 다르다.",
+      "aliases": [
+        "Latency",
+        "응답 시간",
+        "지연 시간"
+      ],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:slo",
+      "@type": "Concept",
+      "label": "서비스 수준 목표",
+      "definition": "사용자가 기대하는 성공률이나 응답 시간을 일정 기간에 걸쳐 얼마나 자주 충족해야 하는지 정한다.",
+      "caution": "요청 실패나 시간 초과를 집계에서 빼면 실제보다 좋아 보인다. 대상 요청과 제외 사유를 먼저 합의한다.",
+      "aliases": [
+        "Service level objective",
+        "서비스 목표",
+        "SLO"
+      ],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:batch",
+      "@type": "Concept",
+      "label": "일괄 처리",
+      "definition": "여러 작업을 모아 호출이나 저장에 드는 고정 비용을 나눠 부담한다.",
+      "caution": "묶음이 커질수록 첫 작업의 대기 시간이 길어진다. 파이프라이닝은 요청별 응답을 기다리지 않는 전송 기법이며 일괄 명령과 실행 단위가 다르다.",
+      "aliases": [
+        "Batching",
+        "배치 처리",
+        "묶음 처리"
+      ],
+      "keywords": [],
+      "reduces": [
+        {
+          "@id": "urn:sdnotes:latency"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:limit",
+      "@type": "Concept",
+      "label": "처리율 제한",
+      "definition": "사용자나 서비스별로 일정 시간에 허용할 요청 수 또는 평균 유입률을 정한다.",
+      "caution": "토큰 버킷으로 순간 요청을 허용하면 임의의 1초 동안 통과한 수가 초당 충전량보다 많을 수 있다.",
+      "aliases": [
+        "Rate limiting",
+        "요청 제한",
+        "속도 제한"
+      ],
+      "keywords": [
+        "rate limiter"
+      ],
+      "reduces": [
+        {
+          "@id": "urn:sdnotes:contention"
+        }
+      ],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:window"
+        },
+        {
+          "@id": "urn:sdnotes:atomic"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:retry",
+      "@type": "Concept",
+      "label": "재시도",
+      "definition": "일시적 오류에 대해 시간과 횟수를 제한해 요청을 다시 보낸다.",
+      "caution": "응답을 받지 못해도 서버에서 작업을 끝냈을 수 있다. 같은 작업을 여러 번 처리해도 되는지부터 확인한다.",
+      "aliases": [
+        "Retry"
+      ],
+      "keywords": [
+        "재전송"
+      ],
+      "requires": [
+        {
+          "@id": "urn:sdnotes:idem"
+        }
+      ],
+      "increases": [
+        {
+          "@id": "urn:sdnotes:capacity"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:cache",
+      "@type": "Concept",
+      "label": "캐시",
+      "definition": "자주 조회하는 데이터나 계산 결과의 사본을 가까운 곳에 두고 재사용한다.",
+      "caution": "변경 사실을 알려도 늦게 끝난 조회가 과거 값을 다시 저장할 수 있다. 갱신할 때 버전을 비교하는 방법이 있다.",
+      "aliases": [
+        "Cache",
+        "캐싱"
+      ],
+      "keywords": [
+        "캐시 무효화"
+      ],
+      "reduces": [
+        {
+          "@id": "urn:sdnotes:latency"
+        }
+      ],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:ttl"
+        },
+        {
+          "@id": "urn:sdnotes:version"
+        },
+        {
+          "@id": "urn:sdnotes:locality"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:ttl",
+      "@type": "Concept",
+      "label": "만료 시간",
+      "definition": "저장한 값이나 기록을 언제부터 유효하지 않은 것으로 취급할지 정한다.",
+      "caution": "만료 후 원본이 최신이라는 보장은 없다. 저장소가 공간을 바로 회수하는 시점과도 다를 수 있다.",
+      "aliases": [
+        "Time to live",
+        "유효 시간",
+        "TTL"
+      ],
+      "keywords": [
+        "만료"
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:shard",
+      "@type": "Concept",
+      "label": "샤딩",
+      "definition": "키나 범위를 기준으로 데이터를 나눠 여러 저장소에 분산한다.",
+      "caution": "자주 함께 갱신하는 데이터를 나누면 샤드 간 트랜잭션이나 보상 처리가 필요하다.",
+      "aliases": [
+        "Sharding",
+        "수평 분할"
+      ],
+      "keywords": [
+        "샤드"
+      ],
+      "enables": [
+        {
+          "@id": "urn:sdnotes:scale"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:ring",
+      "@type": "Concept",
+      "label": "안정 해시",
+      "definition": "노드와 키를 같은 해시 공간에 배치해 노드 구성이 바뀔 때 재배치할 범위를 줄인다.",
+      "caution": "노드별 키 개수가 비슷해도 인기 키 하나에 요청이 집중될 수 있다.",
+      "aliases": [
+        "Consistent hashing",
+        "일관 해싱",
+        "일관된 해싱"
+      ],
+      "keywords": [
+        "해시 링"
+      ],
+      "supports": [
+        {
+          "@id": "urn:sdnotes:shard"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:replica",
+      "@type": "Concept",
+      "label": "복제",
+      "definition": "같은 데이터를 여러 노드에 저장해 장애에 대비하거나 읽기를 분산한다.",
+      "caution": "비동기 복제에서 쓰기 직후 복제본을 읽으면 이전 값이 보일 수 있다.",
+      "aliases": [
+        "Replication"
+      ],
+      "keywords": [
+        "레플리카",
+        "복제본"
+      ],
+      "supports": [
+        {
+          "@id": "urn:sdnotes:failover"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:quorum",
+      "@type": "Concept",
+      "label": "정족수",
+      "definition": "읽기나 쓰기 성공에 필요한 복제본 응답 수다. 고정된 N개 중 읽기 R개와 쓰기 W개를 고르면 R + W > N일 때 두 집합이 겹친다.",
+      "caution": "교집합만으로 동시 쓰기 순서나 실패한 쓰기의 처리 방식까지 정해지지는 않는다.",
+      "aliases": [
+        "Quorum",
+        "쿼럼"
+      ],
+      "keywords": [
+        "읽기 정족수",
+        "쓰기 정족수"
+      ],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:replica"
+        }
+      ],
+      "insufficient": [
+        {
+          "@id": "urn:sdnotes:linear"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:linear",
+      "@type": "Concept",
+      "label": "선형 일관성",
+      "definition": "각 연산이 호출과 응답 사이의 어느 한 순간에 실행된 것처럼 관찰된다. 앞선 연산이 끝난 뒤 시작한 연산은 그 순서를 지켜야 한다.",
+      "caution": "키 하나에서 이 성질을 보장해도 여러 키의 갱신이 한꺼번에 반영된다는 뜻은 아니다.",
+      "aliases": [
+        "Linearizability",
+        "선형화 가능성",
+        "선형성"
+      ],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:version",
+      "@type": "Concept",
+      "label": "버전 관리",
+      "definition": "읽은 상태를 버전으로 식별하고 갱신하거나 복원할 때 원하는 버전과 대조한다.",
+      "caution": "버전을 읽고 나중에 무조건 덮어쓰면 경쟁 상태가 남는다. 비교와 변경을 한 번에 처리한다.",
+      "aliases": [
+        "Versioning"
+      ],
+      "keywords": [
+        "버전 번호",
+        "버전 검사"
+      ],
+      "supports": [
+        {
+          "@id": "urn:sdnotes:replica"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:identity",
+      "@type": "Concept",
+      "label": "고유 식별자",
+      "definition": "서로 다른 대상을 구분하기 위해 일정 범위 안에서 중복되지 않는 값을 부여한다.",
+      "caution": "새로 발급한 요청 ID만으로 두 요청이 같은 주문의 재시도인지 알 수 없다.",
+      "aliases": [
+        "Unique identifier",
+        "유일 ID",
+        "고유 ID"
+      ],
+      "keywords": [
+        "UUID",
+        "Snowflake"
+      ],
+      "insufficient": [
+        {
+          "@id": "urn:sdnotes:order"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:idem",
+      "@type": "Concept",
+      "label": "멱등성",
+      "definition": "같은 작업을 여러 번 처리해도 업무상 결과가 한 번 처리했을 때와 같은 성질이다.",
+      "caution": "키와 요청 내용의 대응, 보관 기간, 동시 요청 처리 방식을 정한다. 외부 발송이나 결제에도 같은 보장이 필요하다.",
+      "aliases": [
+        "Idempotency",
+        "멱등 처리"
+      ],
+      "keywords": [
+        "멱등 키",
+        "idempotency key",
+        "멱등성 키"
+      ],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:identity"
+        },
+        {
+          "@id": "urn:sdnotes:atomic"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:atomic",
+      "@type": "Concept",
+      "label": "원자성",
+      "definition": "하나의 작업 단위에서 변경을 전부 반영하거나 전부 취소한다.",
+      "caution": "DB 트랜잭션에 외부 결제 API의 결과까지 자동으로 포함되지는 않는다.",
+      "aliases": [
+        "Atomicity",
+        "원자적 처리",
+        "원자적 갱신"
+      ],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:outbox",
+      "@type": "Concept",
+      "label": "트랜잭셔널 아웃박스",
+      "definition": "업무 데이터와 발행할 이벤트를 같은 트랜잭션으로 저장하고 별도 작업에서 이벤트를 전송한다.",
+      "caution": "전송 후 완료 기록을 남기기 전에 중단되면 다시 발행할 수 있다. 소비 쪽에서 중복 반영을 막아야 한다.",
+      "aliases": [
+        "Transactional outbox",
+        "아웃박스"
+      ],
+      "keywords": [
+        "이벤트 발행 보장"
+      ],
+      "requires": [
+        {
+          "@id": "urn:sdnotes:atomic"
+        }
+      ],
+      "insufficient": [
+        {
+          "@id": "urn:sdnotes:idem"
+        }
+      ],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:queue"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:queue",
+      "@type": "Concept",
+      "label": "메시지 큐",
+      "definition": "생산자가 등록한 메시지를 소비자가 처리할 때까지 저장한다. 두 작업의 처리 속도가 다르면 대기 중인 메시지 수가 달라진다.",
+      "caution": "유입량이 처리량보다 크면 대기 시간이 늘어난다. 큐가 비어 있어도 최종 처리가 성공했다는 보장은 없다.",
+      "aliases": [
+        "Message queue",
+        "메시지 대기열",
+        "MQ"
+      ],
+      "keywords": [
+        "메시징",
+        "비동기 처리",
+        "작업 큐"
+      ],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:offset"
+        }
+      ],
+      "supports": [
+        {
+          "@id": "urn:sdnotes:order"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:offset",
+      "@type": "Concept",
+      "label": "오프셋",
+      "definition": "순서가 있는 로그나 목록에서 어디까지 처리했는지 나타낸다. Kafka의 커밋 오프셋은 일반적으로 다음에 읽을 위치다.",
+      "caution": "외부 저장소 반영 전 위치를 확정하면 누락될 수 있고 반영 뒤에 확정하면 중복될 수 있다.",
+      "aliases": [
+        "Offset",
+        "처리 위치"
+      ],
+      "keywords": [
+        "커서",
+        "체크포인트"
+      ],
+      "insufficient": [
+        {
+          "@id": "urn:sdnotes:idem"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:order",
+      "@type": "Concept",
+      "label": "순서 보장",
+      "definition": "서로 영향을 주는 이벤트에 대해 어떤 범위에서 어떤 기준으로 먼저 처리할지 정한다.",
+      "caution": "파티션마다 순서가 있어도 서로 다른 파티션의 전체 순서는 정해지지 않는다.",
+      "aliases": [
+        "Ordering"
+      ],
+      "keywords": [
+        "파티션 순서",
+        "시퀀서",
+        "순번"
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:durable",
+      "@type": "Concept",
+      "label": "내구성",
+      "definition": "성공으로 응답한 변경이 합의한 장애 범위 안에서 복구 후에도 남아 있는 성질이다.",
+      "caution": "프로세스 중단, 전원 차단, 저장 장치 손실은 복구 조건이 다르다. 어느 단계에서 응답했는지 확인한다.",
+      "aliases": [
+        "Durability",
+        "영속성"
+      ],
+      "keywords": [
+        "WAL",
+        "fsync"
+      ],
+      "supports": [
+        {
+          "@id": "urn:sdnotes:ledger"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:ledger",
+      "@type": "Concept",
+      "label": "원장",
+      "definition": "거래별로 어떤 계정에 얼마를 기록했는지 보존한다. 복식부기에서는 거래별 차변과 대변의 합이 일치한다.",
+      "caution": "중복 거래도 차변과 대변이 맞을 수 있다. 거래 식별자와 외부 기록을 함께 확인한다.",
+      "aliases": [
+        "Ledger"
+      ],
+      "keywords": [
+        "복식부기",
+        "분개"
+      ],
+      "insufficient": [
+        {
+          "@id": "urn:sdnotes:idem"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:reconcile",
+      "@type": "Concept",
+      "label": "대사",
+      "definition": "기준 시점과 식별자를 맞춰 서로 다른 기록의 누락, 중복, 금액 차이를 찾는다.",
+      "caution": "집계 합계가 같아도 개별 오류가 상쇄될 수 있다. 거래 단위의 차이와 조치 기록을 보존한다.",
+      "aliases": [
+        "Reconciliation",
+        "정산 대사",
+        "대조",
+        "정합성 대사"
+      ],
+      "keywords": [],
+      "checks": [
+        {
+          "@id": "urn:sdnotes:ledger"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:fanout",
+      "@type": "Concept",
+      "label": "팬아웃",
+      "definition": "하나의 변경을 여러 수신자에게 전달하거나 수신자별 목록에 반영한다.",
+      "caution": "수신자가 많은 계정은 쓰기 작업만으로도 큐를 오래 점유할 수 있다.",
+      "aliases": [
+        "Fan-out",
+        "다수에게 전달"
+      ],
+      "keywords": [
+        "동보 전송"
+      ],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:queue"
+        }
+      ],
+      "increases": [
+        {
+          "@id": "urn:sdnotes:capacity"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:indexing",
+      "@type": "Concept",
+      "label": "색인",
+      "definition": "원본을 모두 읽지 않고도 검색 조건에 맞는 후보를 찾도록 별도 구조를 만든다.",
+      "caution": "검색 속도는 빨라지지만 저장 공간과 갱신 비용이 늘어난다. 비동기 색인은 원본보다 늦게 갱신될 수 있다.",
+      "aliases": [
+        "Index",
+        "인덱스"
+      ],
+      "keywords": [
+        "역색인",
+        "Trie",
+        "트라이"
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:geo",
+      "@type": "Concept",
+      "label": "공간 색인",
+      "definition": "좌표를 격자나 영역 단위로 묶어 위치 검색의 후보를 좁힌다.",
+      "caution": "같은 셀의 대상만 검색하면 경계 밖의 가까운 대상을 놓친다. 거리나 영역의 실제 조건도 검사한다.",
+      "aliases": [
+        "Spatial index",
+        "지리 색인"
+      ],
+      "keywords": [
+        "지오해시",
+        "Geohash",
+        "쿼드트리"
+      ],
+      "kind": [
+        {
+          "@id": "urn:sdnotes:indexing"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rank",
+      "@type": "Concept",
+      "label": "상위 K개 조회",
+      "definition": "정렬 기준을 정하고 순위가 높은 K개만 구한다.",
+      "caution": "샤드마다 상위 K개를 뽑아 합칠 때는 대상별 점수가 확정되어 있어야 한다. 동점 처리 기준도 같아야 한다.",
+      "aliases": [
+        "Top K",
+        "상위 K",
+        "상위 k개",
+        "Top-K"
+      ],
+      "keywords": [],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:indexing"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:chunk",
+      "@type": "Concept",
+      "label": "데이터 분할",
+      "definition": "큰 파일을 작은 단위로 나눠 개별 전송, 검증, 재전송이 가능하게 한다.",
+      "caution": "작게 나눌수록 메타데이터와 요청 수가 늘어난다. 전송 단위와 처리 단위를 별도로 조절한다.",
+      "aliases": [
+        "Chunking",
+        "블록 분할"
+      ],
+      "keywords": [
+        "청크",
+        "멀티파트 업로드"
+      ],
+      "supports": [
+        {
+          "@id": "urn:sdnotes:retry"
+        }
+      ],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:version"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:cdn",
+      "@type": "Concept",
+      "label": "콘텐츠 전송 네트워크",
+      "definition": "접속자와 가까운 서버에 콘텐츠 사본을 두고 같은 요청에 재사용한다.",
+      "caution": "오래 캐시한 파일의 교체·삭제와 캐시에 없는 파일을 원본에서 가져오는 비용을 고려한다.",
+      "aliases": [
+        "Content delivery network",
+        "CDN"
+      ],
+      "keywords": [
+        "에지 캐시"
+      ],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:cache"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:window",
+      "@type": "Concept",
+      "label": "시간 구간 집계",
+      "definition": "시간 범위를 정해 사건 수나 통계를 계산한다. 발생 시각과 처리 시각 중 기준을 명시한다.",
+      "caution": "경계를 포함하는 쪽과 늦게 들어온 사건을 어떻게 반영할지에 따라 결과가 달라진다.",
+      "aliases": [
+        "Windowing",
+        "윈도우",
+        "윈도우 집계"
+      ],
+      "keywords": [
+        "이동 구간"
+      ],
+      "insufficient": [
+        {
+          "@id": "urn:sdnotes:order"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:signal",
+      "@type": "Concept",
+      "label": "관측 가능성",
+      "definition": "지표, 로그, 추적 기록을 이용해 처리 상태와 장애가 발생한 단계를 확인할 수 있는 정도다.",
+      "caution": "총 오류율만 보거나 성공 건만 집계하면 일부 고객에게 집중된 실패나 처리 누락을 찾기 어렵다.",
+      "aliases": [
+        "Observability",
+        "관측성"
+      ],
+      "keywords": [
+        "모니터링",
+        "분산 추적"
+      ],
+      "checks": [
+        {
+          "@id": "urn:sdnotes:slo"
+        },
+        {
+          "@id": "urn:sdnotes:latency"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:contention",
+      "@type": "Concept",
+      "label": "경합",
+      "definition": "여러 실행 주체가 같은 자원을 동시에 사용하려고 할 때 대기나 조정 비용이 발생한다.",
+      "caution": "서로 다른 변수에 쓰더라도 같은 캐시 라인에 있으면 코어 간 데이터 전송 비용이 커질 수 있다.",
+      "aliases": [
+        "Contention"
+      ],
+      "keywords": [
+        "락 경합",
+        "잠금 경합"
+      ],
+      "affects": [
+        {
+          "@id": "urn:sdnotes:latency"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:extract",
+      "@type": "Concept",
+      "label": "문서 구조 추출",
+      "definition": "문서에서 제목, 문단, 표, 좌표, 읽기 순서 등을 구분해 저장한다.",
+      "caution": "문자를 정확히 인식했어도 표의 행이나 열을 잘못 연결하면 다른 값으로 해석된다.",
+      "aliases": [
+        "Document parsing",
+        "문서 파싱"
+      ],
+      "keywords": [
+        "PDF 추출",
+        "레이아웃 분석"
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:recognize",
+      "@type": "Concept",
+      "label": "광학 문자 인식",
+      "definition": "이미지에서 문자와 위치를 인식한다. 스캔 문서나 글자 정보가 깨진 페이지에 사용한다.",
+      "caution": "이미 정확한 텍스트가 있는 페이지를 다시 인식하면 숫자나 기호가 바뀔 수 있다.",
+      "aliases": [
+        "Optical character recognition",
+        "OCR",
+        "문자 인식"
+      ],
+      "keywords": [
+        "OCR 엔진"
+      ],
+      "supports": [
+        {
+          "@id": "urn:sdnotes:extract"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:evaluate",
+      "@type": "Concept",
+      "label": "회귀 평가",
+      "definition": "입력과 기대 결과를 고정하고 변경 전후에 같은 조건으로 평가한다.",
+      "caution": "평균 점수의 개선이 특정 문서 유형의 품질 저하를 숨길 수 있다. 실패한 입력도 집계한다.",
+      "aliases": [
+        "Regression evaluation",
+        "회귀 테스트"
+      ],
+      "keywords": [
+        "정답셋",
+        "평가 세트"
+      ],
+      "checks": [
+        {
+          "@id": "urn:sdnotes:recognize"
+        },
+        {
+          "@id": "urn:sdnotes:extract"
+        },
+        {
+          "@id": "urn:sdnotes:slo"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:watermark",
+      "@type": "Concept",
+      "label": "워터마크",
+      "definition": "이벤트 발생 시각을 기준으로 어느 시점까지의 데이터가 대체로 도착했다고 보는지 나타내는 값이다.",
+      "caution": "워터마크가 지나도 늦게 도착한 이벤트가 있을 수 있다. 집계 상태를 더 유지할 기간과 결과 수정 방법을 따로 정한다.",
+      "aliases": [
+        "Watermark"
+      ],
+      "keywords": [
+        "이벤트 시간 진행도"
+      ],
+      "supports": [
+        {
+          "@id": "urn:sdnotes:window"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:pipelining",
+      "@type": "Concept",
+      "label": "파이프라이닝",
+      "definition": "앞선 요청의 응답이 오기 전에 다음 명령을 보내 연속된 왕복 대기 시간을 줄인다.",
+      "caution": "뒤 명령이 앞 명령의 결과에 의존하면 그대로 적용하기 어렵다. 여러 명령의 원자성도 보장하지 않는다.",
+      "aliases": [
+        "Pipelining"
+      ],
+      "keywords": [
+        "파이프라인 처리"
+      ],
+      "reduces": [
+        {
+          "@id": "urn:sdnotes:latency"
+        }
+      ],
+      "insufficient": [
+        {
+          "@id": "urn:sdnotes:atomic"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:locality",
+      "@type": "Concept",
+      "label": "참조 지역성",
+      "definition": "최근에 쓴 데이터나 인접 주소를 다시 참조하는 경향이다. CPU 캐시에 이미 있는 데이터라면 주 메모리 접근을 줄일 수 있다.",
+      "caution": "순차 접근과 무작위 접근은 캐시와 미리 읽기의 효과가 다르다. 처리량 측정만으로 한 번의 접근 시간을 추정하기 어렵다.",
+      "aliases": [
+        "Locality of reference",
+        "메모리 지역성"
+      ],
+      "keywords": [
+        "공간 지역성",
+        "시간 지역성"
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:block",
+      "@type": "Concept",
+      "label": "내용 기반 분할",
+      "definition": "데이터 패턴으로 블록 경계를 정하면 앞부분에 내용을 삽입해도 뒷부분의 기존 블록을 재사용할 수 있다.",
+      "caution": "처음부터 끝까지 경계를 계산하는 비용과 목록 관리 비용이 든다. 끝에 추가하는 작업에는 고정 길이 분할이 유리할 수 있다. 여기서 CDC는 내용 기반 분할을 뜻한다. 데이터베이스의 변경 데이터 캡처(Change Data Capture)와 구분한다.",
+      "aliases": [
+        "Content-defined chunking",
+        "CDC",
+        "콘텐츠 정의 분할"
+      ],
+      "keywords": [],
+      "kind": [
+        {
+          "@id": "urn:sdnotes:chunk"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:adaptive",
+      "@type": "Concept",
+      "label": "적응형 비트레이트 스트리밍",
+      "definition": "재생 버퍼와 전송 속도에 맞춰 다음 구간의 화질을 선택한다.",
+      "caution": "파일 업로드를 재개할 단위와 재생할 구간의 길이, 인코딩 작업 크기를 같게 정할 필요는 없다.",
+      "aliases": [
+        "Adaptive bitrate streaming",
+        "ABR",
+        "적응형 스트리밍"
+      ],
+      "keywords": [],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:chunk"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:snapshot",
+      "@type": "Concept",
+      "label": "스냅샷",
+      "definition": "특정 시점의 상태와 그 상태에 반영된 마지막 처리 위치를 함께 보관한다.",
+      "caution": "스냅샷에 이미 포함된 이벤트를 다시 반영하면 결과가 달라진다. 재생할 첫 위치를 검증한다.",
+      "aliases": [
+        "Snapshot",
+        "상태 스냅샷"
+      ],
+      "keywords": [
+        "체크포인트 저장"
+      ],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:offset"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:reserve",
+      "@type": "Concept",
+      "label": "재고·금액 선점",
+      "definition": "최종 확정 전까지 다른 요청에서 해당 수량이나 금액을 쓰지 못하게 임시로 확보한다.",
+      "caution": "기한 만료와 확정이 겹치면 하나만 반영되도록 현재 상태를 조건으로 갱신한다.",
+      "aliases": [
+        "Reservation",
+        "임시 확보"
+      ],
+      "keywords": [
+        "가승인 전 재고 확보",
+        "금액 보류"
+      ],
+      "requires": [
+        {
+          "@id": "urn:sdnotes:atomic"
+        }
+      ],
+      "uses": [
+        {
+          "@id": "urn:sdnotes:ttl"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:p99",
+      "@type": "Metric",
+      "label": "p99 응답 시간",
+      "definition": "관측 구간에 수집한 응답 시간의 99번째 백분위수다. 밀리초 단위로 기록한다.",
+      "caution": "서버별 p99의 평균은 전체 p99가 아니다. 공통 구간의 히스토그램을 합치고 시간 초과 건수도 확인한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:qps",
+      "@type": "Metric",
+      "label": "초당 요청 수",
+      "definition": "관측 기간의 요청 수를 경과 시간(초)으로 나눈다. 피크는 같은 길이의 구간끼리 비교한다.",
+      "caution": "원 요청과 재시도, 허용과 거절 건수를 구분한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:availability",
+      "@type": "Metric",
+      "label": "요청 성공률",
+      "definition": "정해진 시간 안에 정상 결과를 낸 요청 수를 전체 대상 요청 수로 나눈 비율이다.",
+      "caution": "오류 응답과 시간 초과를 포함하고 테스트 요청과 잘못된 입력의 처리 기준을 명시한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:rto",
+      "@type": "Metric",
+      "label": "서비스 복구 시간",
+      "definition": "장애 발생부터 서비스가 정상 기준을 다시 충족할 때까지 걸린 시간이다.",
+      "caution": "장애 감지와 전환, 대기 작업 해소 시간을 구분한다. 복구 목표 시간인 RTO와 실측값을 대조한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:skew",
+      "@type": "Metric",
+      "label": "부하 편차",
+      "definition": "같은 시간에 노드별로 처리한 요청 수의 최댓값을 평균으로 나눈다.",
+      "caution": "전체 요청이 0이면 계산하지 않는다. 처리 비용이 다른 요청이라면 CPU 시간과 바이트도 비교한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:fresh",
+      "@type": "Metric",
+      "label": "최신 상태 반영 시간",
+      "definition": "변경을 확정한 시점부터 지정한 조회 경로에서 그 버전 이상을 확인할 때까지 걸린 시간이다.",
+      "caution": "아직 보이지 않는 건을 빼면 지연이 과소평가된다. 미반영 건수를 따로 기록한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:loss",
+      "@type": "Metric",
+      "label": "누락 건수",
+      "definition": "마감 시점까지 완료돼야 하는 고유 ID 집합에서 완료 기록에 있는 ID를 제외하고 센다.",
+      "caution": "취소·정책 제외·처리 중·상태 미확정을 구분한다. 집계 건수의 차이만 비교하면 중복으로 누락이 가려진다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:dup",
+      "@type": "Metric",
+      "label": "중복 반영 건수",
+      "definition": "업무 키별로 허용 횟수를 넘겨 실제 반영된 건수를 더한다.",
+      "caution": "재시도 횟수와 실제 반영 횟수를 구분한다. 여러 차례 허용된 부분 취소는 작업별로 비교한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:lag",
+      "@type": "Metric",
+      "label": "가장 오래 대기한 작업의 대기 시간",
+      "definition": "처리 대상 중 아직 끝나지 않은 가장 오래된 작업이 접수된 뒤 경과한 시간이다.",
+      "caution": "예약 작업은 처리 가능 시각부터 잰다. 오프셋 차이로 구하는 소비 지연 건수와 단위가 다르다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:bytes",
+      "@type": "Metric",
+      "label": "전송량",
+      "definition": "한 작업을 마칠 때까지 재전송을 포함해 실제로 보낸 바이트 수를 합산한다.",
+      "caution": "원본 크기, 압축 후 크기, 청구 대상 전송량을 구분한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:ismatch",
+      "@type": "Metric",
+      "label": "불일치 건수",
+      "definition": "같은 기준 시점에 정답이나 기준 기록과 비교해 결과가 다르거나 빠진 항목 수다.",
+      "caution": "금액은 통화별로 비교한다. 합계가 같아도 ID별 결과가 다를 수 있다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:recall",
+      "@type": "Metric",
+      "label": "재현율",
+      "definition": "정답 집합에서 실제로 찾은 항목의 비율이다.",
+      "caution": "정답이 없는 질의는 별도로 분류한다. 잘못 포함한 결과를 보려면 정밀도도 확인한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:persec",
+      "@type": "Metric",
+      "label": "처리량",
+      "definition": "같은 조건에서 최종 완료한 작업 수를 경과 시간(초)으로 나눈다.",
+      "caution": "요청 접수와 처리 완료를 구분하고 병렬도, 자원 사용량, 오류율을 함께 기록한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:cer",
+      "@type": "Metric",
+      "label": "문자 오류율",
+      "definition": "문자를 삽입·삭제·치환한 최소 횟수를 정답 문자 수로 나눈다.",
+      "caution": "정규화와 공백 처리 기준을 고정한다. 정답이 빈 문자열이면 별도 평가하고 삽입이 많으면 100%를 넘을 수 있다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:exact",
+      "@type": "Metric",
+      "label": "필드 일치율",
+      "definition": "정답 필드 중 위치와 값이 모두 맞은 필드의 비율이다.",
+      "caution": "누락한 필드와 잘못 추가한 필드를 따로 기록하고 금액·날짜·식별자는 항목별로 확인한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:wait",
+      "@type": "Metric",
+      "label": "잠금 대기 시간",
+      "definition": "자원을 요청한 뒤 잠금을 획득할 때까지의 시간이다.",
+      "caution": "중단되거나 시간 초과된 트랜잭션과 잠금을 실제 보유한 시간을 구분한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:hit",
+      "@type": "Metric",
+      "label": "캐시 적중률",
+      "definition": "캐시 조회 중 요청한 데이터를 캐시에서 반환한 비율이다.",
+      "caution": "만료되거나 잘못된 값을 반환했는지 별도로 확인한다. 요청 수 기준과 전송량 기준의 비율이 다르다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:latency-start",
+      "@type": "Metric",
+      "label": "첫 프레임 재생 시간",
+      "definition": "재생을 요청하고 첫 프레임이 표시되기까지의 시간이다.",
+      "caution": "재생을 시작하지 못한 요청 수와 재생 중 버퍼링 시간도 따로 기록한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:unknown",
+      "@type": "Metric",
+      "label": "미확정 거래 수",
+      "definition": "응답 대기 기한이 지나도 최종 성공 또는 실패 여부를 확인하지 못한 거래 수다.",
+      "caution": "실패로 일괄 처리하지 않는다. 미확정 상태로 남은 기간과 외부 조회 결과를 함께 확인한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:series",
+      "@type": "Metric",
+      "label": "활성 시계열 수",
+      "definition": "관측 구간에 표본이 있는 지표 이름과 라벨 조합의 개수다.",
+      "caution": "개별 요청 ID처럼 서로 다른 값이 많은 라벨은 시계열 수를 급격히 늘린다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:access",
+      "@type": "Metric",
+      "label": "메모리 접근 시간",
+      "definition": "앞선 읽기 결과가 있어야 다음 주소를 알 수 있는 실험에서 총 소요 시간을 접근 횟수로 나눈다.",
+      "caution": "배열 크기, 접근 순서, 측정 반복 수와 장비를 기록한다. 순차 접근 평균과 직접 비교하기 어렵다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:p95",
+      "@type": "Metric",
+      "label": "p95 처리 시간",
+      "definition": "처리 시간 분포의 95번째 백분위수다. 문서 변환은 페이지별 소요 시간을 기준으로 비교한다.",
+      "caution": "표본 수와 시간 초과 비율을 함께 확인한다. 초기 모델 적재 시간과 반복 실행 시간을 구분한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:tail",
+      "@type": "Metric",
+      "label": "p99.99 처리 시간",
+      "definition": "처리 시간 분포의 99.99번째 백분위수다. 일부 주문에서만 발생하는 긴 지연을 살펴볼 때 사용한다.",
+      "caution": "표본이 만 건뿐이면 최상위 한두 건에 크게 좌우된다. 요청 수와 측정 구간을 함께 표시한다.",
+      "aliases": [],
+      "keywords": []
+    },
+    {
+      "@id": "urn:sdnotes:relation:balance:enables:scale",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:balance"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:enables"
+      },
+      "object": {
+        "@id": "urn:sdnotes:scale"
+      },
+      "reason": "서버를 추가한 뒤 기존 서버에 몰린 요청을 새 서버로 분산해야 증설 효과를 볼 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:01"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:balance:supports:failover",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:balance"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:supports"
+      },
+      "object": {
+        "@id": "urn:sdnotes:failover"
+      },
+      "reason": "비정상 대상에 새 요청을 보내지 않고 정상 대상으로 전환한다. 이미 연결된 요청은 별도 복구가 필요하다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:lb"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:failover:requires:capacity",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:failover"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:requires"
+      },
+      "object": {
+        "@id": "urn:sdnotes:capacity"
+      },
+      "reason": "한 영역에 장애가 생겨도 나머지 영역에 모든 요청을 처리할 여유가 있어야 한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:lb"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:capacity:supports:slo",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:capacity"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:supports"
+      },
+      "object": {
+        "@id": "urn:sdnotes:slo"
+      },
+      "reason": "사용량이 가장 많은 구간에 목표 응답 시간을 지킬 수 있는지 부하 시험으로 확인한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:02"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:signal:checks:slo",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:signal"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:checks"
+      },
+      "object": {
+        "@id": "urn:sdnotes:slo"
+      },
+      "reason": "외부 요청의 성공 여부와 지연 분포를 모아 목표 달성 여부를 계산한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:20"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:signal:checks:latency",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:signal"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:checks"
+      },
+      "object": {
+        "@id": "urn:sdnotes:latency"
+      },
+      "reason": "요청별 추적 기록에서 대기 시간과 실제 처리 시간을 분리한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:p4"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:batch:reduces:latency",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:batch"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:reduces"
+      },
+      "object": {
+        "@id": "urn:sdnotes:latency"
+      },
+      "reason": "독립적인 조회를 묶으면 차례로 응답을 기다리는 시간을 줄일 수 있다. 묶음을 채우는 대기 시간도 포함한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:p4"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:limit:reduces:contention",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:limit"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:reduces"
+      },
+      "object": {
+        "@id": "urn:sdnotes:contention"
+      },
+      "reason": "같은 재고에 대한 요청을 줄이면 잠금 경합이 줄어들 수 있다. 재고가 음수가 되지 않도록 갱신 조건도 확인해야 한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:04"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:limit:uses:window",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:limit"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:window"
+      },
+      "reason": "고정 구간이나 이동 구간을 선택하면 같은 요청 기록이라도 허용 건수가 달라진다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:rate"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:limit:uses:atomic",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:limit"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:atomic"
+      },
+      "reason": "여러 서버에서 같은 카운터를 사용할 때 한도 판정과 갱신 사이에 다른 요청이 끼어들지 않게 한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:rate"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:retry:requires:idem",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:retry"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:requires"
+      },
+      "object": {
+        "@id": "urn:sdnotes:idem"
+      },
+      "reason": "한 번만 반영해야 하는 요청을 응답 유실 후 재전송하려면 중복 반영을 막을 수 있어야 한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:26"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:retry:increases:capacity",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:retry"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:increases"
+      },
+      "object": {
+        "@id": "urn:sdnotes:capacity"
+      },
+      "reason": "여러 계층에서 각각 재시도하면 실제 외부 호출이 늘어난다. 용량을 계산할 때 재시도 횟수를 포함한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:02"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:cache:reduces:latency",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:cache"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:reduces"
+      },
+      "object": {
+        "@id": "urn:sdnotes:latency"
+      },
+      "reason": "가까운 캐시에서 값을 찾으면 원본 조회와 네트워크 왕복을 생략할 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:01"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:cache:uses:ttl",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:cache"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:ttl"
+      },
+      "reason": "읽을 때마다 원본을 확인하기 어려우면 값을 재사용할 수 있는 기간을 정한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:17"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:cache:uses:version",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:cache"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:version"
+      },
+      "reason": "이전 버전의 조회 결과가 나중에 도착해도 최신 캐시를 덮어쓰지 않도록 버전을 검사한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:drive"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:cdn:uses:cache",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:cdn"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:cache"
+      },
+      "reason": "캐시 가능한 콘텐츠를 여러 지역에서 재사용한다. CDN에는 요청 경로 선택 등 다른 기능도 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:14"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:ring:supports:shard",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:ring"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:supports"
+      },
+      "object": {
+        "@id": "urn:sdnotes:shard"
+      },
+      "reason": "키의 해시값으로 담당 노드를 정하면 증설할 때 일부 구간만 옮길 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:05"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:shard:enables:scale",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:shard"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:enables"
+      },
+      "object": {
+        "@id": "urn:sdnotes:scale"
+      },
+      "reason": "키 범위별로 읽기와 쓰기를 분산한다. 한 키에 쏠린 부하는 분할 기준을 바꿔야 한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:05"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:replica:supports:failover",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:replica"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:supports"
+      },
+      "object": {
+        "@id": "urn:sdnotes:failover"
+      },
+      "reason": "주 서버와 대기 서버를 구분하는 구성에서는 정상 복제본을 주 서버로 전환할 수 있다. 전환 전 복제 지연을 확인하고 기존 주 서버의 쓰기를 차단한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:06"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:quorum:uses:replica",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:quorum"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:replica"
+      },
+      "reason": "복제본 가운데 응답을 기다릴 개수를 정한다. 고정된 복제 집합을 기준으로 읽기와 쓰기 집합이 겹치는지 계산한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:06"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:quorum:insufficient:linear",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:quorum"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:insufficient"
+      },
+      "object": {
+        "@id": "urn:sdnotes:linear"
+      },
+      "reason": "읽기와 쓰기 집합이 겹쳐도 일부 노드에만 남은 쓰기나 동시 갱신을 처리하는 규칙이 더 필요하다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:06"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:version:supports:replica",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:version"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:supports"
+      },
+      "object": {
+        "@id": "urn:sdnotes:replica"
+      },
+      "reason": "서로 다른 복제본에서 읽은 값의 선후 관계를 비교하고 동시에 수정된 버전은 충돌로 처리할 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:06"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:identity:insufficient:order",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:identity"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:insufficient"
+      },
+      "object": {
+        "@id": "urn:sdnotes:order"
+      },
+      "reason": "각 서버가 발급한 ID가 고유해도 분산 환경에서 실제 처리 순서가 같다는 보장은 없다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:07"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:idem:uses:identity",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:idem"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:identity"
+      },
+      "reason": "작업을 식별하는 키를 처음 호출할 때 저장하고 같은 작업을 재시도할 때 재사용한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:26"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:idem:uses:atomic",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:idem"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:atomic"
+      },
+      "reason": "업무 키에 유일 제약을 두고 처리 이력과 업무 변경을 같은 트랜잭션에서 저장한다. 같은 키로 다시 들어온 작업은 중복 반영하지 않는다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:19"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:outbox:requires:atomic",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:outbox"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:requires"
+      },
+      "object": {
+        "@id": "urn:sdnotes:atomic"
+      },
+      "reason": "업무 변경과 발행 기록을 함께 커밋해야 업무만 반영되고 발행할 정보가 사라지는 경우를 막을 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:10"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:outbox:insufficient:idem",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:outbox"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:insufficient"
+      },
+      "object": {
+        "@id": "urn:sdnotes:idem"
+      },
+      "reason": "발행 완료를 기록하기 직전에 중단되면 같은 이벤트를 두 번 보낼 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:10"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:outbox:uses:queue",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:outbox"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:queue"
+      },
+      "reason": "저장된 발행 기록을 중계 프로세스가 읽어 메시지 큐로 보낸다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:10"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:queue:uses:offset",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:queue"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:offset"
+      },
+      "reason": "로그 기반 큐에서는 소비자 그룹별로 다음에 읽을 위치를 기록한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:19"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:offset:insufficient:idem",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:offset"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:insufficient"
+      },
+      "object": {
+        "@id": "urn:sdnotes:idem"
+      },
+      "reason": "DB에 반영한 뒤 처리 위치를 기록하기 전에 중단되면 같은 이벤트를 다시 읽게 된다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:19"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:queue:supports:order",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:queue"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:supports"
+      },
+      "object": {
+        "@id": "urn:sdnotes:order"
+      },
+      "reason": "같은 키를 같은 파티션에 배정한 뒤 순차 처리하면 그 범위 안에서 순서를 관리할 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:19"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:durable:supports:ledger",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:durable"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:supports"
+      },
+      "object": {
+        "@id": "urn:sdnotes:ledger"
+      },
+      "reason": "커밋한 분개가 장애 뒤에도 남아야 잔액을 재계산하고 거래 이력을 확인할 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:27"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:reconcile:checks:ledger",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:reconcile"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:checks"
+      },
+      "object": {
+        "@id": "urn:sdnotes:ledger"
+      },
+      "reason": "외부 거래 ID와 원장의 거래별 기록을 대조해 누락과 중복을 확인한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:26"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:ledger:insufficient:idem",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:ledger"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:insufficient"
+      },
+      "object": {
+        "@id": "urn:sdnotes:idem"
+      },
+      "reason": "잘못된 분개를 두 번 기록해도 차변과 대변의 합계는 맞을 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:27"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:fanout:uses:queue",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:fanout"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:queue"
+      },
+      "reason": "발행한 글을 수신자별 피드에 쓰는 작업을 큐로 분리하면 등록 요청을 먼저 마칠 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:11"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:fanout:increases:capacity",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:fanout"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:increases"
+      },
+      "object": {
+        "@id": "urn:sdnotes:capacity"
+      },
+      "reason": "한 건을 전달할 대상이 많을수록 같은 시간 안에 마치는 데 필요한 쓰기 처리량이 커진다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:11"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:geo:kind:indexing",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:geo"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:kind"
+      },
+      "object": {
+        "@id": "urn:sdnotes:indexing"
+      },
+      "reason": "공간 색인은 좌표와 영역을 기준으로 후보를 찾는 색인의 한 종류다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:16"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:rank:uses:indexing",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:rank"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:indexing"
+      },
+      "reason": "정렬 기준에 따라 색인을 구성하면 매 조회마다 모든 후보를 정렬하는 비용을 줄일 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:25"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:rank:uses:cache",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:rank"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:cache"
+      },
+      "reason": "접두어별 상위 후보를 미리 계산해 두면 입력할 때마다 전체 검색 기록을 조회하지 않아도 된다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:13"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:chunk:supports:retry",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:chunk"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:supports"
+      },
+      "object": {
+        "@id": "urn:sdnotes:retry"
+      },
+      "reason": "업로드가 중단되면 완료된 조각을 제외하고 실패한 부분만 다시 보낼 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:14"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:chunk:uses:version",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:chunk"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:version"
+      },
+      "reason": "파일 버전마다 순서가 정해진 블록 목록을 기록하면 과거 버전 복원에 이용할 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:15"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:window:insufficient:order",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:window"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:insufficient"
+      },
+      "object": {
+        "@id": "urn:sdnotes:order"
+      },
+      "reason": "시간 구간별로 집계해도 이벤트가 발생 순서대로 도착하지는 않는다. 지연 도착을 얼마나 기다릴지, 이미 집계한 값을 언제 정정할지 따로 정한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:21"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:contention:affects:latency",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:contention"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:affects"
+      },
+      "object": {
+        "@id": "urn:sdnotes:latency"
+      },
+      "reason": "다른 트랜잭션이 같은 행의 잠금을 해제할 때까지 기다리면 그만큼 응답이 늦어진다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:22"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:recognize:supports:extract",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:recognize"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:supports"
+      },
+      "object": {
+        "@id": "urn:sdnotes:extract"
+      },
+      "reason": "문자 정보가 없는 이미지에서 글자와 위치를 얻어 문단과 표를 복원하는 데 쓴다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:ocr"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:evaluate:checks:recognize",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:evaluate"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:checks"
+      },
+      "object": {
+        "@id": "urn:sdnotes:recognize"
+      },
+      "reason": "같은 페이지와 정답을 두고 엔진 변경 전후의 문자 오류율과 필드 일치율을 비교한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:eval"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:evaluate:checks:extract",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:evaluate"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:checks"
+      },
+      "object": {
+        "@id": "urn:sdnotes:extract"
+      },
+      "reason": "문자가 같아도 병합 셀과 열이 바뀐 경우를 찾기 위해 값과 위치를 함께 대조한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:eval"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:evaluate:checks:slo",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:evaluate"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:checks"
+      },
+      "object": {
+        "@id": "urn:sdnotes:slo"
+      },
+      "reason": "실제와 비슷한 요청을 같은 조건으로 재생해 성능 목표가 유지되는지 확인한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:end"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:watermark:supports:window",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:watermark"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:supports"
+      },
+      "object": {
+        "@id": "urn:sdnotes:window"
+      },
+      "reason": "구간의 종료 시각과 워터마크를 비교해 중간 결과를 언제 낼지 정할 수 있다. 집계 대상의 발생 시간 범위는 그대로다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:21"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:pipelining:reduces:latency",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:pipelining"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:reduces"
+      },
+      "object": {
+        "@id": "urn:sdnotes:latency"
+      },
+      "reason": "여러 명령을 연속으로 보낼 때 앞선 응답을 기다리는 횟수를 줄인다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:p4"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:pipelining:insufficient:atomic",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:pipelining"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:insufficient"
+      },
+      "object": {
+        "@id": "urn:sdnotes:atomic"
+      },
+      "reason": "명령을 연달아 보내도 실행 중간에 다른 클라이언트의 명령이 들어올 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:p4"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:cache:uses:locality",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:cache"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:locality"
+      },
+      "reason": "인접한 데이터나 최근 데이터를 다시 읽을 때 같은 캐시 라인을 활용할 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:p1"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:block:kind:chunk",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:block"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:kind"
+      },
+      "object": {
+        "@id": "urn:sdnotes:chunk"
+      },
+      "reason": "내용 기반 분할은 파일의 바이트 패턴에 따라 블록 경계를 정하는 방식이다. 앞부분을 편집해도 뒤쪽 블록은 그대로 재사용할 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:drive"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:adaptive:uses:chunk",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:adaptive"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:chunk"
+      },
+      "reason": "구간별로 미리 만든 여러 화질 중 재생 환경에 맞는 버전을 요청한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:video"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:snapshot:uses:offset",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:snapshot"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:offset"
+      },
+      "reason": "마지막으로 반영한 로그 위치를 저장해야 복구 시 다음 항목부터 재생할 수 있다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:28"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:reserve:requires:atomic",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:reserve"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:requires"
+      },
+      "object": {
+        "@id": "urn:sdnotes:atomic"
+      },
+      "reason": "여러 요청이 남은 한 개를 동시에 확보하지 못하도록 수량 확인과 차감을 함께 처리한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:22"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:relation:reserve:uses:ttl",
+      "@type": "Relation",
+      "subject": {
+        "@id": "urn:sdnotes:reserve"
+      },
+      "predicate": {
+        "@id": "urn:sdnotes:predicate:uses"
+      },
+      "object": {
+        "@id": "urn:sdnotes:ttl"
+      },
+      "reason": "임시 확보 기한이 끝난 뒤에는 같은 예약을 뒤늦게 확정할 수 없도록 최종 승인 시점에 검사한다.",
+      "illustratedBy": {
+        "@id": "urn:sdnotes:22"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:predicate:affects",
+      "@type": "Predicate",
+      "label": "증가 가능성"
+    },
+    {
+      "@id": "urn:sdnotes:predicate:checks",
+      "@type": "Predicate",
+      "label": "검증 대상"
+    },
+    {
+      "@id": "urn:sdnotes:predicate:enables",
+      "@type": "Predicate",
+      "label": "적용 효과"
+    },
+    {
+      "@id": "urn:sdnotes:predicate:increases",
+      "@type": "Predicate",
+      "label": "필요 용량 증가"
+    },
+    {
+      "@id": "urn:sdnotes:predicate:insufficient",
+      "@type": "Predicate",
+      "label": "단독 보장 불가"
+    },
+    {
+      "@id": "urn:sdnotes:predicate:kind",
+      "@type": "Predicate",
+      "label": "상위 개념"
+    },
+    {
+      "@id": "urn:sdnotes:predicate:reduces",
+      "@type": "Predicate",
+      "label": "감소 효과"
+    },
+    {
+      "@id": "urn:sdnotes:predicate:requires",
+      "@type": "Predicate",
+      "label": "전제 조건"
+    },
+    {
+      "@id": "urn:sdnotes:predicate:supports",
+      "@type": "Predicate",
+      "label": "지원 대상"
+    },
+    {
+      "@id": "urn:sdnotes:predicate:uses",
+      "@type": "Predicate",
+      "label": "구현에 활용"
+    },
+    {
+      "@id": "urn:sdnotes:rule:01",
+      "@type": "Invariant",
+      "description": "웹 서버를 교체해도 유효한 로그인 세션이 유지되고, 결제가 확정된 주문을 직후 조회했을 때 결제 대기로 표시되지 않아야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:01",
+      "@type": "Failure",
+      "description": "세션을 서버 메모리에만 저장하면 장애 전환 시 로그인이 풀린다. 쓰기 직후 복제본에서 조회하면 이미 결제한 주문이 미결제로 보일 수 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:01"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:01"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:01:1",
+      "@type": "Option",
+      "label": "웹 서버 수평 확장",
+      "condition": "CPU 사용률과 요청 대기 시간이 함께 증가하고 DB에 여유가 있다.",
+      "cost": "서버마다 연결 풀을 만들면 DB의 총 연결 수가 증가한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:01:2",
+      "@type": "Option",
+      "label": "읽기 복제본 추가",
+      "condition": "조회 부하가 크고 일정 시간 이전 데이터가 보여도 되는 요청을 구분할 수 있다.",
+      "cost": "복제 지연이 생기므로 쓰기 직후 최신값이 필요한 조회를 분리해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:01:3",
+      "@type": "Option",
+      "label": "캐시 도입",
+      "condition": "같은 상품이나 게시물을 반복해서 읽고 갱신 빈도는 낮다.",
+      "cost": "값을 변경할 때 캐시도 갱신해야 하며 여러 키가 동시에 만료되면 DB 부하가 급증한다."
+    },
+    {
+      "@id": "urn:sdnotes:01",
+      "@type": "Chapter",
+      "label": "사용자 수에 따른 규모 확장성",
+      "section": "1권 1장",
+      "summary": "먼저 주문 조회 한 건에 걸리는 시간을 구간별로 잰다. 애플리케이션 처리가 오래 걸리면 웹 서버를 늘리고, 데이터베이스 연결을 기다리는 시간이 길면 쿼리와 연결 수부터 점검한다. 서버를 늘리기 전에 한 대가 중단돼도 다른 서버에서 같은 사용자의 요청을 처리할 수 있는지 확인한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:scale"
+        },
+        {
+          "@id": "urn:sdnotes:balance"
+        },
+        {
+          "@id": "urn:sdnotes:failover"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        },
+        {
+          "@id": "urn:sdnotes:replica"
+        },
+        {
+          "@id": "urn:sdnotes:latency"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:lb"
+        },
+        {
+          "@id": "urn:sdnotes:02"
+        },
+        {
+          "@id": "urn:sdnotes:20"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/01.%20Scaling/Readme.md"
+        },
+        {
+          "@id": "https://sre.google/sre-book/monitoring-distributed-systems/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:01"
+      },
+      "question": "웹 서버를 늘렸는데 왜 주문 조회는 여전히 느릴까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:01"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:01"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:01:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:01:2"
+        },
+        {
+          "@id": "urn:sdnotes:option:01:3"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:01",
+      "@type": "Check",
+      "procedure": "최대 예상 부하로 주문을 생성하고 읽기 복제를 지연시킨다. 결제 직후 한 가용 영역의 웹 서버를 제외하고 다른 영역에서 같은 세션으로 주문을 조회한다.",
+      "expected": "재로그인과 이전 주문 상태 노출이 각각 0건이고, 남은 웹 서버의 총 DB 연결 수가 할당량 이하다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:availability"
+        },
+        {
+          "@id": "urn:sdnotes:p99"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:02",
+      "@type": "Invariant",
+      "description": "계산에 사용한 읽기와 쓰기 건수의 합은 같은 구간의 전체 요청 수와 일치해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:02",
+      "@type": "Failure",
+      "description": "하루 평균값으로 서버 한 대만 배치하면 최대 부하에서 초당 약 857건이 밀린다. 재시도까지 겹치면 실제 유입량은 더 커진다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:02"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:02"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:02:1",
+      "@type": "Option",
+      "label": "평균과 배수로 추정",
+      "condition": "서비스 출시 전이라 실제 트래픽 자료가 없다.",
+      "cost": "행사나 정각 배치처럼 짧은 시간에 집중되는 요청을 과소평가하기 쉽다."
+    },
+    {
+      "@id": "urn:sdnotes:option:02:2",
+      "@type": "Option",
+      "label": "시간대별 요청 기록 재생",
+      "condition": "기존 서비스의 요청 비율과 집중 시간대를 알 수 있다.",
+      "cost": "신규 기능이나 장애 중 재시도로 달라지는 부하는 별도 시나리오로 시험해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:02",
+      "@type": "Chapter",
+      "label": "개략적인 규모 추정",
+      "section": "1권 2장",
+      "summary": "서버 수는 가장 바쁜 시간대의 초당 요청 수와 서버 한 대가 목표 지연 시간 안에 처리할 수 있는 요청 수로 계산한다. 저장 용량은 하루에 새로 쓰는 데이터 크기에 보관 기간과 복제본 수를 곱한다. 읽기와 쓰기 비율, 재시도, 인덱스 비용을 구분해야 같은 비용을 두 번 더하지 않는다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:capacity"
+        },
+        {
+          "@id": "urn:sdnotes:latency"
+        },
+        {
+          "@id": "urn:sdnotes:batch"
+        },
+        {
+          "@id": "urn:sdnotes:slo"
+        },
+        {
+          "@id": "urn:sdnotes:retry"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:p1"
+        },
+        {
+          "@id": "urn:sdnotes:p2"
+        },
+        {
+          "@id": "urn:sdnotes:p3"
+        },
+        {
+          "@id": "urn:sdnotes:p4"
+        },
+        {
+          "@id": "urn:sdnotes:20"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/02.%20Back%20Of%20the%20Envelope%20Estimation/Readme.md"
+        },
+        {
+          "@id": "https://prometheus.io/docs/practices/histograms/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:02"
+      },
+      "question": "하루 2천만 건을 처리하려면 서버와 저장 공간이 얼마나 필요할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:02"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:02"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:02:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:02:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:02",
+      "@type": "Check",
+      "procedure": "예시의 5대 중 한 대를 중단하고 초당 1,158건을 10분간 보낸다. 응답 시간의 99백분위수(p99) 목표는 200 ms로 가정한다.",
+      "expected": "총 694,800건을 누락이나 오류 없이 처리하고 p99는 200 ms 이하다. 시험 후 대기열에 미처리 요청이 남지 않는다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:qps"
+        },
+        {
+          "@id": "urn:sdnotes:p99"
+        },
+        {
+          "@id": "urn:sdnotes:bytes"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:03",
+      "@type": "Invariant",
+      "description": "API 접수와 최종 전달을 구분하고, 단계별로 정한 성공 조건을 충족한 시점까지의 시간을 측정해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:03",
+      "@type": "Failure",
+      "description": "큐에 등록한 시점을 전달 완료로 설명하면 발송 실패 때 무엇을 복구해야 하는지 답하기 어렵다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:03"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:03"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:03:1",
+      "@type": "Option",
+      "label": "처리량부터 검토",
+      "condition": "뉴스 피드처럼 사용자별 요청 수 차이가 커서 부하 분산이 핵심이다.",
+      "cost": "평균치만 제시하면 인기 계정에 요청이 몰리는 상황을 설명하기 어렵다."
+    },
+    {
+      "@id": "urn:sdnotes:option:03:2",
+      "@type": "Option",
+      "label": "상태 전이부터 검토",
+      "condition": "예약이나 결제처럼 한 번의 중복 처리도 허용하기 어렵다.",
+      "cost": "모든 예외를 먼저 다루다 보면 정상 요청 흐름과 규모 추정을 설명할 시간이 부족해진다."
+    },
+    {
+      "@id": "urn:sdnotes:03",
+      "@type": "Chapter",
+      "label": "시스템 설계 면접 공략법",
+      "section": "1권 3장",
+      "summary": "주요 기능 한두 가지와 반드시 지켜야 할 조건을 먼저 합의한다. 실제 요청 한 건을 따라가며 누가 어떤 데이터를 저장하고 어느 시점에 성공을 응답할지 설명한다. 남은 시간에는 병목이나 장애 하나를 골라 대안별 비용과 복구 방법을 비교한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:slo"
+        },
+        {
+          "@id": "urn:sdnotes:capacity"
+        },
+        {
+          "@id": "urn:sdnotes:signal"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:02"
+        },
+        {
+          "@id": "urn:sdnotes:10"
+        },
+        {
+          "@id": "urn:sdnotes:26"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/03.%20System%20Design%20Framework/Readme.md"
+        },
+        {
+          "@id": "https://sre.google/sre-book/monitoring-distributed-systems/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:03"
+      },
+      "question": "45분 안에 설계의 범위와 기술 선택의 근거를 어떻게 설명할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:03"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:03"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:03:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:03:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:03",
+      "@type": "Check",
+      "procedure": "설계도에서 외부 발송사가 요청을 접수한 직후 응답만 유실됐다고 가정한다. 같은 요청을 다시 받았을 때 조회할 기록과 재발송 여부를 설명한다.",
+      "expected": "요청 식별자 하나로 저장 상태, 외부 접수 여부, 미확정 건의 복구 절차를 설명할 수 있고 성공률의 분모와 분자를 명시한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:availability"
+        },
+        {
+          "@id": "urn:sdnotes:p99"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:04",
+      "@type": "Invariant",
+      "description": "엄격한 제한 정책에서는 서버 대수와 관계없이 같은 키의 직전 1초 승인 건수가 100건을 넘지 않아야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:04",
+      "@type": "Failure",
+      "description": "각 서버가 자체 카운터로 승인하거나 여러 서버가 사용량을 읽은 뒤 따로 갱신하면 한도를 초과할 수 있다. 첫 요청의 카운터만 증가하고 만료 설정에 실패하면 다음 구간에도 차단이 계속될 수 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:04"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:04"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:04:1",
+      "@type": "Option",
+      "label": "고정 윈도우 카운터",
+      "condition": "매 정각처럼 구간을 나눠 횟수를 초기화해도 된다.",
+      "cost": "두 구간의 경계에 요청이 몰리면 짧은 시간에 한도의 두 배까지 통과한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:04:2",
+      "@type": "Option",
+      "label": "슬라이딩 윈도우 로그",
+      "condition": "직전 1초의 실제 승인 건수를 정확히 제한해야 한다.",
+      "cost": "각 승인 시각을 보관하므로 한도와 사용자 수에 비례해 메모리가 늘어난다."
+    },
+    {
+      "@id": "urn:sdnotes:option:04:3",
+      "@type": "Option",
+      "label": "슬라이딩 윈도우 카운터",
+      "condition": "메모리 사용량을 줄이면서 구간 경계의 부하를 완화하려 한다.",
+      "cost": "이전 구간의 요청 분포를 추정하므로 실제 승인 건수와 차이가 날 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:option:04:4",
+      "@type": "Option",
+      "label": "토큰 버킷",
+      "condition": "평균 유입률을 제한하되 잠시 몰리는 요청은 허용한다.",
+      "cost": "버킷 용량이 크면 뒤쪽 서비스가 감당할 수 있는 순간 처리량을 초과할 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:option:04:5",
+      "@type": "Option",
+      "label": "누출 버킷",
+      "condition": "큐에서 일정한 속도로 꺼내 외부 API를 호출해야 한다.",
+      "cost": "입력이 출력을 계속 초과하면 대기 시간이 늘고 큐가 가득 차면 요청을 거절해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:04",
+      "@type": "Chapter",
+      "label": "처리율 제한 장치의 설계",
+      "section": "1권 4장",
+      "summary": "임의의 연속된 1초마다 100건이 상한이라면 오류다. 초당 100개씩 토큰을 충전하고 일정량을 미리 쌓아 두는 정책이라면 119건도 허용할 수 있다. 제한 대상, 시간 기준, 일시적으로 허용할 요청 수를 정한 뒤 알고리즘을 고른다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:limit"
+        },
+        {
+          "@id": "urn:sdnotes:window"
+        },
+        {
+          "@id": "urn:sdnotes:atomic"
+        },
+        {
+          "@id": "urn:sdnotes:ttl"
+        },
+        {
+          "@id": "urn:sdnotes:contention"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:rate"
+        },
+        {
+          "@id": "urn:sdnotes:06"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/04.%20Rate%20Limiter/Readme.md"
+        },
+        {
+          "@id": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:04"
+      },
+      "question": "초당 100건을 허용했는데 1초 동안 119건이 통과했다면 오류일까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:04"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:04"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:04:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:04:2"
+        },
+        {
+          "@id": "urn:sdnotes:option:04:3"
+        },
+        {
+          "@id": "urn:sdnotes:option:04:4"
+        },
+        {
+          "@id": "urn:sdnotes:option:04:5"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:04",
+      "@type": "Check",
+      "procedure": "서버 두 대에 같은 키로 정각 100 ms 전과 90 ms 후에 각각 100건씩 보낸다. 같은 시각의 여러 요청도 서로 다른 건으로 기록한 뒤 승인 시각을 기준으로 연속된 1초의 최댓값을 계산한다.",
+      "expected": "한도가 100건일 때 슬라이딩 로그는 100건, 정각 기준 고정 윈도우는 200건, 위 조건의 토큰 버킷은 119건을 승인한다. 구간별 카운터에는 만료 시간이 설정돼 있어야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:qps"
+        },
+        {
+          "@id": "urn:sdnotes:availability"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:05",
+      "@type": "Invariant",
+      "description": "기존 노드의 위치가 그대로라면 새 노드가 맡는 구간 밖의 키는 담당 서버가 바뀌지 않아야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:05",
+      "@type": "Failure",
+      "description": "복사가 끝나기 전에 조회 경로를 전환하면 새 서버에 아직 없는 값을 요청하게 된다. 이전 서버에서만 승인한 쓰기를 놓치면 복사한 값이 최신 상태와 달라진다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:05"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:05"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:05:1",
+      "@type": "Option",
+      "label": "서버 수로 나눈 나머지",
+      "condition": "서버 대수가 거의 바뀌지 않고 재배치 비용이 작다.",
+      "cost": "서버 수가 바뀌면 나머지 값도 달라져 많은 키를 다른 서버로 옮겨야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:05:2",
+      "@type": "Option",
+      "label": "서버당 위치 한 개",
+      "condition": "구간별 데이터량이 비슷하고 배치 정보를 단순하게 유지하려 한다.",
+      "cost": "위치 사이의 간격이 고르지 않으면 일부 서버에 데이터가 몰린다."
+    },
+    {
+      "@id": "urn:sdnotes:option:05:3",
+      "@type": "Option",
+      "label": "가상 노드 여러 개",
+      "condition": "서버별 용량에 따라 담당 구간을 조절하고 재배치 부하를 분산하려 한다.",
+      "cost": "관리할 위치가 늘고 한 키에 몰리는 요청은 별도로 분산해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:05",
+      "@type": "Chapter",
+      "label": "안정 해시 설계",
+      "section": "1권 5장",
+      "summary": "안정 해시(consistent hashing)는 키와 서버를 같은 원형 공간인 해시 링에 배치한다. 키 위치에서 시계 방향으로 처음 만나는 서버가 해당 키를 담당한다. 기존 서버의 위치를 유지하면 새 서버가 맡게 된 구간의 키만 옮기면 된다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:ring"
+        },
+        {
+          "@id": "urn:sdnotes:shard"
+        },
+        {
+          "@id": "urn:sdnotes:replica"
+        },
+        {
+          "@id": "urn:sdnotes:scale"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:06"
+        },
+        {
+          "@id": "urn:sdnotes:08"
+        },
+        {
+          "@id": "urn:sdnotes:25"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/05.%20Consistent%20Hashing/Readme.md"
+        },
+        {
+          "@id": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:05"
+      },
+      "question": "서버를 한 대 추가할 때 어떤 키만 옮기면 될까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:05"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:05"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:05:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:05:2"
+        },
+        {
+          "@id": "urn:sdnotes:option:05:3"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:05",
+      "@type": "Check",
+      "procedure": "위치마다 키 한 개씩 총 100개를 넣고 서버 D를 추가한다. 복사 중에 위치 35의 값을 수정하고 전환 후 전체 키의 담당 서버와 값을 대조한다.",
+      "expected": "담당 서버가 바뀐 키는 20개이고 누락된 키는 0개다. 위치 35에서 마지막으로 승인한 값이 조회된다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:skew"
+        },
+        {
+          "@id": "urn:sdnotes:bytes"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:06",
+      "@type": "Invariant",
+      "description": "고정된 복제 집합과 단일 작성자, 증가하는 버전 번호를 전제로 읽기와 쓰기 정족수의 합이 N보다 크면 완료된 마지막 쓰기보다 오래된 값을 반환하지 않아야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:06",
+      "@type": "Failure",
+      "description": "네트워크 분할로 고립된 C의 응답 하나만 보고 조회를 성공 처리하면 이미 완료된 변경이 누락된다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:06"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:06"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:06:1",
+      "@type": "Option",
+      "label": "다수 정족수",
+      "condition": "복제본 3개 중 2개의 응답을 읽기와 쓰기 모두에 요구하며 한 대의 장애를 허용한다.",
+      "cost": "한 대만 남은 구간에서는 정족수를 충족하지 못해 요청이 실패한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:06:2",
+      "@type": "Option",
+      "label": "모든 복제본에 쓰고 하나에서 읽기",
+      "condition": "조회가 많고 변경이 드물며 쓰기 지연을 감수할 수 있다.",
+      "cost": "복제본 한 대가 응답하지 않아도 쓰기 성공을 확인할 수 없다."
+    },
+    {
+      "@id": "urn:sdnotes:option:06:3",
+      "@type": "Option",
+      "label": "한 복제본에 쓰고 나중에 병합",
+      "condition": "연결이 끊긴 동안에도 수정할 수 있어야 하고 서로 다른 변경을 합칠 규칙이 있다.",
+      "cost": "읽는 위치에 따라 값이 달라지고 충돌 시 보존할 변경을 판단해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:06",
+      "@type": "Chapter",
+      "label": "키-값 저장소 설계",
+      "section": "1권 6장",
+      "summary": "고정된 복제본 세 개 중 두 개에 쓰기를 완료한 뒤 두 개를 읽으면 두 집합에 공통으로 속한 복제본이 적어도 하나 있다. 어떤 버전을 선택할지, 동시에 쓴 값을 어떻게 처리할지는 별도로 정해야 한다. 읽기와 쓰기에 필요한 응답 수인 정족수만으로 모든 연산이 실제 시간 순서에 맞게 처리되는 선형 일관성을 보장할 수는 없다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:quorum"
+        },
+        {
+          "@id": "urn:sdnotes:replica"
+        },
+        {
+          "@id": "urn:sdnotes:linear"
+        },
+        {
+          "@id": "urn:sdnotes:version"
+        },
+        {
+          "@id": "urn:sdnotes:failover"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:05"
+        },
+        {
+          "@id": "urn:sdnotes:15"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/06.%20Key-Value%20Store/Readme.md"
+        },
+        {
+          "@id": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+        },
+        {
+          "@id": "https://jepsen.io/consistency/models/linearizable"
+        },
+        {
+          "@id": "https://cassandra.apache.org/doc/latest/cassandra/managing/operating/read_repair.html"
+        },
+        {
+          "@id": "https://etcd.io/docs/v3.5/op-guide/failures/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:06"
+      },
+      "question": "복제본 세 개 중 두 개에서 값을 읽으면 항상 최신 데이터일까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:06"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:06"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:06:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:06:2"
+        },
+        {
+          "@id": "urn:sdnotes:option:06:3"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:06",
+      "@type": "Check",
+      "procedure": "N을 3, W와 R을 각각 2로 설정하고 C를 격리한다. A와 B에 버전 8을 저장한 뒤 C만 접근할 수 있는 곳에서 읽기를 시도하고, 연결을 복구해 B와 C에서 다시 읽는다.",
+      "expected": "격리 중 C만으로 성공 처리한 읽기는 0건이다. 복구 직후 B와 C를 함께 읽으면 버전 8이 반환되고 동기화가 끝나면 세 복제본의 버전이 일치한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:fresh"
+        },
+        {
+          "@id": "urn:sdnotes:availability"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:07",
+      "@type": "Invariant",
+      "description": "성공한 서로 다른 발급 요청에 같은 ID를 반환해서는 안 된다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:07",
+      "@type": "Failure",
+      "description": "시계가 이전 시각으로 돌아갔을 때 일련번호를 0부터 다시 시작하거나 같은 발급기 번호로 두 인스턴스를 실행하면 ID가 겹칠 수 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:07"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:07"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:07:1",
+      "@type": "Option",
+      "label": "중앙 발급기",
+      "condition": "여러 서비스가 같은 정수 번호 체계를 쓰며 발급 요청량이 한 서버의 처리 범위 안에 있다.",
+      "cost": "발급기에 장애가 발생하면 여러 서비스에서 동시에 새 ID를 받을 수 없다."
+    },
+    {
+      "@id": "urn:sdnotes:option:07:2",
+      "@type": "Option",
+      "label": "Snowflake",
+      "condition": "64비트 정수가 필요하고 발급 요청마다 다른 서버와 통신하기 어렵다.",
+      "cost": "발급기 번호 할당과 시계 역행, 재시작 직후의 중복을 관리해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:07:3",
+      "@type": "Option",
+      "label": "UUID v4",
+      "condition": "128비트 키를 허용하고 생성 순서대로 정렬할 필요가 없다.",
+      "cost": "64비트 조건을 충족하지 못하며 무작위 생성 방식에는 극히 작은 충돌 가능성이 남는다."
+    },
+    {
+      "@id": "urn:sdnotes:07",
+      "@type": "Chapter",
+      "label": "분산 시스템을 위한 유일 ID 생성기 설계",
+      "section": "1권 7장",
+      "summary": "Snowflake 방식은 생성 시각, 발급기 번호, 같은 시각의 일련번호를 조합한다. 발급기 번호를 동시에 두 서버에 할당하지 않고, 같은 발급기에서 이미 사용한 시각과 일련번호 조합을 재사용하지 않아야 한다. 생성 시각에 따른 대략적인 정렬은 가능하지만 ID 순서와 트랜잭션 커밋 순서가 일치하지는 않는다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:identity"
+        },
+        {
+          "@id": "urn:sdnotes:order"
+        },
+        {
+          "@id": "urn:sdnotes:shard"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:08"
+        },
+        {
+          "@id": "urn:sdnotes:12"
+        },
+        {
+          "@id": "urn:sdnotes:28"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/07.%20Unique-Id%20Generator/Readme.md"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:07"
+      },
+      "question": "서버마다 독립적으로 64비트 ID를 발급하면서 중복을 피하려면?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:07"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:07"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:07:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:07:2"
+        },
+        {
+          "@id": "urn:sdnotes:option:07:3"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:07",
+      "@type": "Check",
+      "procedure": "시험용 시계를 멈추고 발급기 하나에 4,097건을 요청한다. 이후 시간을 1 ms 진행한 뒤 다시 과거로 돌리고 같은 번호의 두 번째 발급기도 실행해 본다. 마지막 발급 시각에 시계를 고정한 채 같은 발급기를 재시작한다.",
+      "expected": "첫 밀리초에 성공한 발급은 4,096건이고 다음 밀리초에 남은 한 건이 처리된다. 시계 역행 중 새로 발급한 ID와 중복 번호로 실행한 두 번째 발급기의 성공 건수는 모두 0건이다. 재시작 직후에도 이전 시각을 넘기기 전까지는 발급하지 않는다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:dup"
+        },
+        {
+          "@id": "urn:sdnotes:persec"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:08",
+      "@type": "Invariant",
+      "description": "한 시점에 같은 단축 코드로 조회할 수 있는 유효한 목적지는 최대 한 개다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:08",
+      "@type": "Failure",
+      "description": "DB에서 목적지를 변경한 뒤 캐시 갱신에 실패하면 같은 코드로 변경 전 주소에 접속할 수 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:08"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:08"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:08:1",
+      "@type": "Option",
+      "label": "순차 ID의 Base62 변환",
+      "condition": "유일한 숫자 ID를 발급할 수 있고 짧게 표현하려 한다.",
+      "cost": "연속된 코드로 다음 주소를 추정하기 쉬우므로 접근 권한은 따로 확인해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:08:2",
+      "@type": "Option",
+      "label": "무작위 코드 발급",
+      "condition": "코드 길이를 고정하고 생성 순서가 드러나지 않게 하려 한다.",
+      "cost": "사용 중인 코드와 겹칠 수 있어 저장 시 충돌 처리와 재시도가 필요하다."
+    },
+    {
+      "@id": "urn:sdnotes:option:08:3",
+      "@type": "Option",
+      "label": "HTTP 301 영구 이동",
+      "condition": "목적지가 고정돼 있고 이후 요청이 단축 서비스에 도달하지 않아도 된다.",
+      "cost": "이전 응답을 저장한 브라우저에서는 목적지 변경이나 폐기가 바로 반영되지 않을 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:option:08:4",
+      "@type": "Option",
+      "label": "HTTP 302 임시 이동과 no-store",
+      "condition": "목적지를 바꾸거나 단축 서비스에 도달한 요청을 집계해야 한다.",
+      "cost": "매번 단축 서비스에 요청하므로 조회 부하가 늘고 자동 접속을 사용자 클릭과 구분해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:08",
+      "@type": "Chapter",
+      "label": "URL 단축기 설계",
+      "section": "1권 8장",
+      "summary": "필요한 코드 수는 보관할 주소 수와 사용할 문자 종류로 계산한다. 단축 코드는 원본 URL을 조회하는 키로 사용하고, 목적지 변경이나 접속 집계가 필요하면 리다이렉트 응답을 얼마나 오래 저장할지 정한다. 주소 생성 횟수와 리다이렉트 요청 횟수는 따로 추정한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:identity"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        },
+        {
+          "@id": "urn:sdnotes:ttl"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:04"
+        },
+        {
+          "@id": "urn:sdnotes:07"
+        },
+        {
+          "@id": "urn:sdnotes:21"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/08.%20URL%20Shortener/Readme.md"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:08"
+      },
+      "question": "짧은 주소를 얼마나 길게 만들어야 하고, 나중에 목적지를 바꿀 수 있을까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:08"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:08"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:08:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:08:2"
+        },
+        {
+          "@id": "urn:sdnotes:option:08:3"
+        },
+        {
+          "@id": "urn:sdnotes:option:08:4"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:08",
+      "@type": "Check",
+      "procedure": "두 원본 URL에 같은 후보 코드를 동시에 배정하고 충돌 시 다른 코드를 사용하도록 한다. 그중 하나의 목적지를 바꾼 뒤 캐시 무효화 완료를 확인하고 새 요청을 보낸다.",
+      "expected": "두 URL은 서로 다른 코드로 등록된다. 임시 이동과 no-store를 사용하는 경우 갱신 완료 이후 새 요청의 Location에 이전 주소가 반환되는 건수는 0건이다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:hit"
+        },
+        {
+          "@id": "urn:sdnotes:p99"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:09",
+      "@type": "Invariant",
+      "description": "같은 호스트에 대한 전체 수집기의 동시 요청 수와 요청 간격은 설정한 제한을 지켜야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:09",
+      "@type": "Failure",
+      "description": "작업자마다 개별적으로 요청 간격을 관리하면 작업자를 늘렸을 때 한 사이트에 여러 요청이 동시에 들어갈 수 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:09"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:09"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:09:1",
+      "@type": "Option",
+      "label": "공용 선입선출 큐",
+      "condition": "수집 규모가 작고 사이트별 부하 차이가 거의 없다.",
+      "cost": "먼저 들어온 작업이 특정 호스트의 요청 제한에 걸리면 뒤에 있는 작업까지 지연될 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:option:09:2",
+      "@type": "Option",
+      "label": "호스트별 큐와 우선순위 스케줄링",
+      "condition": "호스트마다 응답 시간과 수집 허용 빈도가 다르다.",
+      "cost": "여러 수집기가 같은 사이트를 맡지 않도록 조정해야 하며 낮은 우선순위의 대기 시간도 관리해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:09",
+      "@type": "Chapter",
+      "label": "웹 크롤러 설계",
+      "section": "1권 9장",
+      "summary": "수집할 페이지의 우선순위와 같은 사이트에 다시 요청해도 되는 시점을 따로 관리한다. 호스트별로 대기열을 나누고 요청 가능 시각이 지난 호스트 중에서 다음 작업을 고른다. 주소를 수집하기 전과 실제 문서를 받은 뒤에는 각각 다른 기준으로 중복을 검사한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:queue"
+        },
+        {
+          "@id": "urn:sdnotes:limit"
+        },
+        {
+          "@id": "urn:sdnotes:identity"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:04"
+        },
+        {
+          "@id": "urn:sdnotes:14"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/09.%20Web%20Crawler/Readme.md"
+        },
+        {
+          "@id": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:09"
+      },
+      "question": "응답이 느린 사이트 때문에 다른 사이트의 수집까지 늦어지지 않게 하려면?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:09"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:09"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:09:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:09:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:09",
+      "@type": "Check",
+      "procedure": "외부 접속 없이 모의 서버 A와 B에 각각 10개씩 URL을 등록한다. 작업자 두 명으로 동시에 시작해 처음 5초 동안 호스트별 요청 시작 시각과 진행 중인 요청 수를 기록한다.",
+      "expected": "두 호스트 모두 동시 요청 수가 최대 한 개이고 요청 시작 간격은 1초 이상이다. A의 첫 응답이 오기 전에 B의 첫 번째 요청이 완료된다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:lag"
+        },
+        {
+          "@id": "urn:sdnotes:dup"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:10",
+      "@type": "Invariant",
+      "description": "같은 집계 시각에 대상별 발송 한 건은 서로 겹치지 않는 상태 하나에만 포함되며 상태별 합계는 전체 대상 수와 일치해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:10",
+      "@type": "Failure",
+      "description": "업체가 발송을 접수한 직후 응답만 유실되면 일괄 재시도로 같은 알림이 두 번 전달될 수 있다. 반대로 예외를 무시하고 큐 처리만 완료하면 미발송 원인을 추적하기 어렵다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:10"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:10"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:10:1",
+      "@type": "Option",
+      "label": "요청 처리 중 즉시 발송",
+      "condition": "발송량이 적고 호출자가 업체 접수 결과를 바로 확인해야 한다.",
+      "cost": "업체 응답 지연이 API 응답 시간에 포함되며 시간 초과 시 접수 여부를 다시 확인해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:10:2",
+      "@type": "Option",
+      "label": "트랜잭셔널 아웃박스와 채널별 큐",
+      "condition": "발송량이 시간대에 따라 크게 달라지고 업체 장애 중에도 요청을 보존해야 한다.",
+      "cost": "발행과 소비 과정에서 중복이 발생할 수 있어 멱등 처리와 미발행 건 점검이 필요하다."
+    },
+    {
+      "@id": "urn:sdnotes:10",
+      "@type": "Chapter",
+      "label": "알림 시스템 설계",
+      "section": "1권 10장",
+      "summary": "발송 대상 목록을 기준으로 각 대상의 마지막 상태를 확인한다. 큐 소비가 끝나도 발송 업체가 접수하지 않았거나, 접수 후 최종 전달에 실패했을 수 있다. 업체가 전달 결과를 제공하지 않는 채널은 접수까지만 확인된 것으로 구분한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:queue"
+        },
+        {
+          "@id": "urn:sdnotes:outbox"
+        },
+        {
+          "@id": "urn:sdnotes:idem"
+        },
+        {
+          "@id": "urn:sdnotes:retry"
+        },
+        {
+          "@id": "urn:sdnotes:reconcile"
+        },
+        {
+          "@id": "urn:sdnotes:atomic"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:19"
+        },
+        {
+          "@id": "urn:sdnotes:20"
+        },
+        {
+          "@id": "urn:sdnotes:26"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/10.%20Notification%20System/Readme.md"
+        },
+        {
+          "@id": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+        },
+        {
+          "@id": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:10"
+      },
+      "question": "메시지 큐에 남은 작업이 없는데도 알림을 받지 못한 사용자는 어떻게 찾을까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:10"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:10"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:10:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:10:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:10",
+      "@type": "Check",
+      "procedure": "접수 결과를 발송 키로 조회할 수 있는 모의 업체를 사용한다. 접수 직후 응답을 끊고 같은 이벤트를 다시 소비한 뒤 업체 기록과 내부 발송 상태를 대조한다.",
+      "expected": "같은 발송 키의 업체 접수는 한 건이며 응답 유실 건은 결과를 확인할 때까지 미확정으로 남는다. 업체의 최종 결과를 반영하면 상태가 없는 대상과 중복 집계한 대상은 각각 0명이다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:loss"
+        },
+        {
+          "@id": "urn:sdnotes:dup"
+        },
+        {
+          "@id": "urn:sdnotes:lag"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:11",
+      "@type": "Invariant",
+      "description": "조회 권한이 있는 게시글만 한 번씩 표시하고, 같은 시각에 작성한 글도 페이지를 넘길 때 순서가 바뀌지 않아야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:11",
+      "@type": "Failure",
+      "description": "미리 배포한 피드에서 글을 지우는 작업이 늦어지면 작성자가 공개 범위를 변경한 뒤에도 이전 팔로워에게 글이 노출될 수 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:11"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:11"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:11:1",
+      "@type": "Option",
+      "label": "쓰기 시 분배",
+      "condition": "글을 한 번 올린 뒤 많은 팔로워가 자주 피드를 읽는다.",
+      "cost": "접속하지 않는 팔로워의 피드에도 쓰기가 발생하고 대규모 계정의 발행이 지연될 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:option:11:2",
+      "@type": "Option",
+      "label": "읽기 시 병합",
+      "condition": "팔로워가 많아도 실제 조회 비율이 낮거나 글을 자주 올린다.",
+      "cost": "구독한 계정이 많을수록 조회할 목록과 병합 비용이 늘어난다."
+    },
+    {
+      "@id": "urn:sdnotes:option:11:3",
+      "@type": "Option",
+      "label": "혼합 방식",
+      "condition": "계정별 팔로워 수와 활동량 차이가 크다.",
+      "cost": "두 경로를 함께 운영해야 하고 배포 방식을 바꾸는 동안 중복과 누락을 처리해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:11",
+      "@type": "Chapter",
+      "label": "뉴스 피드 시스템 설계",
+      "section": "1권 11장",
+      "summary": "발행할 때 팔로워별 피드에 글 ID를 미리 기록하면 조회가 빨라지지만 쓰기 횟수는 팔로워 수만큼 늘어난다. 활동 중인 팔로워의 비율과 게시 빈도, 피드 조회 횟수를 함께 보고 미리 배포할 범위를 정한다. 여러 경로로 가져온 글은 중복을 제거하고 최신 공개 범위를 확인한 뒤 노출한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:fanout"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        },
+        {
+          "@id": "urn:sdnotes:queue"
+        },
+        {
+          "@id": "urn:sdnotes:capacity"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:12"
+        },
+        {
+          "@id": "urn:sdnotes:13"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/11.%20News%20Feed%20System/Readme.md"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:11"
+      },
+      "question": "팔로워가 많은 계정의 글도 발행 즉시 모든 팔로워의 피드에 넣어야 할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:11"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:11"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:11:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:11:2"
+        },
+        {
+          "@id": "urn:sdnotes:option:11:3"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:11",
+      "@type": "Check",
+      "procedure": "같은 게시글을 두 경로에 모두 넣고 동일 시각에 작성한 글 여러 개로 페이지 경계를 만든다. 피드 캐시를 유지한 채 한 글의 열람 권한을 회수한 뒤 목록 전체를 다시 조회한다.",
+      "expected": "권한 변경이 확정된 이후 시작한 조회에서 비공개 글의 노출은 0건이다. 나머지 글은 고정된 비교 목록과 순서가 같고 중복과 누락이 없다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:fresh"
+        },
+        {
+          "@id": "urn:sdnotes:lag"
+        },
+        {
+          "@id": "urn:sdnotes:p99"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:12",
+      "@type": "Invariant",
+      "description": "어떤 기기에서 메시지를 수신해도 다른 기기가 아직 받지 못한 메시지의 동기화 위치까지 바뀌어서는 안 된다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:12",
+      "@type": "Failure",
+      "description": "사용자 전체에 커서 하나만 두면 휴대전화가 먼저 받은 메시지를 PC에서 건너뛸 수 있다. 기기별 커서라도 가장 큰 수신 번호만 기록하면 순서가 뒤바뀐 경우 누락이 생긴다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:12"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:12"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:12:1",
+      "@type": "Option",
+      "label": "기기마다 메시지 사본 저장",
+      "condition": "참여자가 적고 수신자별로 미수신 메시지를 바로 조회해야 한다.",
+      "cost": "참여자와 기기가 늘어날수록 같은 메시지를 여러 곳에 기록해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:12:2",
+      "@type": "Option",
+      "label": "대화방 로그와 기기별 커서",
+      "condition": "그룹 규모가 크거나 한 사람이 여러 기기를 사용한다.",
+      "cost": "재접속 시 기록을 다시 읽어야 하며 가입 시점과 열람 권한에 따른 조회 범위도 관리해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:12",
+      "@type": "Chapter",
+      "label": "채팅 시스템 설계",
+      "section": "1권 12장",
+      "summary": "기기마다 대화방별로 빠짐없이 저장한 마지막 위치를 기록한다. 재접속하면 그 위치 이후의 기록을 조회하고 WebSocket으로 새로 받은 메시지와 합친다. 서버 저장 확인, 기기 수신 확인, 사용자가 읽은 위치는 용도가 달라 따로 관리한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:order"
+        },
+        {
+          "@id": "urn:sdnotes:offset"
+        },
+        {
+          "@id": "urn:sdnotes:identity"
+        },
+        {
+          "@id": "urn:sdnotes:idem"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:07"
+        },
+        {
+          "@id": "urn:sdnotes:10"
+        },
+        {
+          "@id": "urn:sdnotes:17"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/12.%20Chat%20System/Readme.md"
+        },
+        {
+          "@id": "https://kafka.apache.org/41/design/design/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:12"
+      },
+      "question": "휴대전화와 PC가 서로 다른 시점에 재접속하면 어디서부터 메시지를 받아야 할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:12"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:12"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:12:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:12:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:12",
+      "@type": "Check",
+      "procedure": "서버가 메시지를 저장한 직후 응답을 끊어 같은 요청 ID로 다시 전송한다. PC에는 102번을 먼저 보내고 101번을 지연시킨 상태에서 재접속을 반복한다.",
+      "expected": "같은 요청 ID로 저장된 메시지는 한 개다. 동기화가 끝나면 두 기기에서 101번부터 105번까지 순서대로 한 번씩 보이고 마지막 동기화 위치는 모두 105번이다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:loss"
+        },
+        {
+          "@id": "urn:sdnotes:dup"
+        },
+        {
+          "@id": "urn:sdnotes:fresh"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:13",
+      "@type": "Invariant",
+      "description": "응답에 포함된 검색어는 모두 입력한 접두어와 일치하고, 현재 차단 목록에 없어야 하며 정한 순위 기준을 따라야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:13",
+      "@type": "Failure",
+      "description": "인기 검색어 목록 전체를 캐시에 오래 보관하면 운영자가 차단을 적용한 뒤에도 이전 추천 결과가 반환될 수 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:13"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:13"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:13:1",
+      "@type": "Option",
+      "label": "조회 시 후보 정렬",
+      "condition": "전체 검색어 수가 작거나 검색 순위가 자주 바뀐다.",
+      "cost": "짧은 접두어에 많은 검색어가 몰리면 비교할 후보가 늘어나 응답이 느려진다."
+    },
+    {
+      "@id": "urn:sdnotes:option:13:2",
+      "@type": "Option",
+      "label": "접두어별 상위 후보 사전 계산",
+      "condition": "같은 접두어가 반복해서 조회되고 순위 갱신 지연을 허용할 수 있다.",
+      "cost": "후보를 저장할 메모리가 추가로 필요하고 다음 갱신 전에는 급상승 검색어가 빠질 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:13",
+      "@type": "Chapter",
+      "label": "검색어 자동완성 시스템",
+      "section": "1권 13장",
+      "summary": "검색 빈도를 집계하는 작업과 사용자가 입력할 때 추천 목록을 조회하는 작업을 분리한다. 접두어를 따라가는 트리인 트라이(Trie)에 자주 쓰는 접두어별 상위 후보를 미리 저장하면 매번 하위 검색어를 모두 정렬할 필요가 없다. 순위를 갱신하는 주기와 차단 검색어를 적용하는 시점은 별도로 정한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:indexing"
+        },
+        {
+          "@id": "urn:sdnotes:rank"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:11"
+        },
+        {
+          "@id": "urn:sdnotes:20"
+        },
+        {
+          "@id": "urn:sdnotes:25"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/13.%20Search%20Autocomplete/Readme.md"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:13"
+      },
+      "question": "한 글자만 입력해도 인기 검색어 다섯 개를 빠르게 보여 주려면?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:13"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:13"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:13:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:13:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:13",
+      "@type": "Check",
+      "procedure": "후보 10개를 저장한 상태에서 1위 검색어를 차단하고 색인을 다시 만들기 전에 같은 접두어를 조회한다. 동일한 한글 문자열을 조합형과 완성형 유니코드로 입력해 결과도 비교한다.",
+      "expected": "차단 정책 적용 이후의 응답은 기존 2위부터 6위까지 다섯 개와 일치한다. 같은 문자열을 정규화한 두 입력의 결과와 순서도 동일하다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:fresh"
+        },
+        {
+          "@id": "urn:sdnotes:p99"
+        },
+        {
+          "@id": "urn:sdnotes:hit"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:14",
+      "@type": "Invariant",
+      "description": "공개한 재생 목록의 모든 구간을 실제로 내려받아 순서대로 재생할 수 있어야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:14",
+      "@type": "Failure",
+      "description": "일부 구간의 변환이 실패했는데도 해당 화질의 목록을 먼저 공개하면 재생 도중 파일을 찾지 못해 영상이 끊길 수 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:14"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:14"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:14:1",
+      "@type": "Option",
+      "label": "모든 화질을 미리 변환",
+      "condition": "조회가 많고 처음 재생할 때부터 여러 화질을 제공해야 한다.",
+      "cost": "재생되지 않는 영상에도 인코딩 비용과 저장 비용이 든다."
+    },
+    {
+      "@id": "urn:sdnotes:option:14:2",
+      "@type": "Option",
+      "label": "기본 화질부터 공개하고 나머지는 나중에 변환",
+      "condition": "업로드가 많고 일부 영상에만 조회가 집중된다.",
+      "cost": "아직 준비되지 않은 고화질을 요청할 때 대기하거나 기존 화질로 재생해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:14",
+      "@type": "Chapter",
+      "label": "유튜브 설계",
+      "section": "1권 14장",
+      "summary": "업로드 조각은 실패 시 다시 전송할 데이터량을, 인코딩 작업의 길이는 병렬 처리 효율을, 재생 구간의 길이는 화질을 바꿀 수 있는 주기를 결정한다. 세 단위의 목적이 다르므로 따로 조정한다. 인코딩 시간을 줄일 때는 전체 완료 시간과 CPU 사용 시간을 함께 비교한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:chunk"
+        },
+        {
+          "@id": "urn:sdnotes:cdn"
+        },
+        {
+          "@id": "urn:sdnotes:adaptive"
+        },
+        {
+          "@id": "urn:sdnotes:queue"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        },
+        {
+          "@id": "urn:sdnotes:retry"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:video"
+        },
+        {
+          "@id": "urn:sdnotes:09"
+        },
+        {
+          "@id": "urn:sdnotes:15"
+        },
+        {
+          "@id": "urn:sdnotes:24"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/14.%20Youtube/Readme.md"
+        },
+        {
+          "@id": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:14"
+      },
+      "question": "동영상을 잘게 나누면 업로드와 재생이 모두 빨라질까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:14"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:14"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:14:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:14:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:14",
+      "@type": "Check",
+      "procedure": "전체 파일을 미리 변환하는 구성에서 한 구간의 저장을 실패시키고 나머지 작업을 완료한다. 실패한 작업만 재시도한 뒤 모든 구간을 조회하고 화질을 바꿔 가며 재생한다.",
+      "expected": "미완료 화질은 공개 목록에서 제외된다. 재시도 후에는 누락되거나 중복된 구간이 0개이고 화질을 바꾼 뒤에도 재생 시각이 연속된다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:bytes"
+        },
+        {
+          "@id": "urn:sdnotes:latency-start"
+        },
+        {
+          "@id": "urn:sdnotes:persec"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:15",
+      "@type": "Invariant",
+      "description": "새 버전은 필요한 블록이 모두 저장된 뒤에만 공개하고, 다른 기기가 같은 기준 버전에서 시작한 수정은 자동으로 덮어쓰지 않아야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:15",
+      "@type": "Failure",
+      "description": "두 기기가 각각 현재 버전을 읽고 나중에 조건 없이 목록을 저장하면 앞서 완료한 수정이 사라진다. 이전 버전 삭제 시 공유 블록까지 지우면 최신 버전도 복원할 수 없다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:15"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:15"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:15:1",
+      "@type": "Option",
+      "label": "고정 크기 분할",
+      "condition": "파일 끝에 내용을 자주 추가하거나 같은 위치의 일부만 덮어쓴다.",
+      "cost": "앞부분의 길이가 바뀌면 뒤쪽 블록까지 바뀌어 재전송량이 증가한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:15:2",
+      "@type": "Option",
+      "label": "내용 기반 분할",
+      "condition": "문서나 덤프처럼 중간 삽입과 삭제가 잦고 네트워크 비용이 크다.",
+      "cost": "경계를 찾는 연산이 필요하며 평균 블록 크기를 줄일수록 관리할 블록 수가 증가한다."
+    },
+    {
+      "@id": "urn:sdnotes:15",
+      "@type": "Chapter",
+      "label": "구글 드라이브 설계",
+      "section": "1권 15장",
+      "summary": "일정한 크기로 파일을 나누면 중간에 내용을 삽입했을 때 고정된 경계 뒤로 내용이 밀려 이후 블록이 모두 달라질 수 있다. 내용 기반 분할(CDC)은 데이터의 패턴으로 경계를 정해 이전 블록을 다시 사용할 가능성이 높다. 변경량을 줄이는 분할 방식과 두 기기의 수정을 보존하는 버전 관리는 별개의 문제다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:chunk"
+        },
+        {
+          "@id": "urn:sdnotes:block"
+        },
+        {
+          "@id": "urn:sdnotes:version"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:drive"
+        },
+        {
+          "@id": "urn:sdnotes:06"
+        },
+        {
+          "@id": "urn:sdnotes:24"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/15.%20Google%20Drive/Readme.md"
+        },
+        {
+          "@id": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:15"
+      },
+      "question": "파일 앞부분에 한 줄을 삽입했는데 왜 파일 전체를 다시 전송할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:15"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:15"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:15:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:15:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:15",
+      "@type": "Check",
+      "procedure": "두 기기에서 버전 7을 서로 다르게 편집하고 동시에 저장한다. 한 기기의 변경 알림을 누락시킨 뒤 재접속하고 버전 7의 보존 기간이 지난 다음 블록을 정리한다.",
+      "expected": "버전 7을 기준으로 최신 버전 교체에 성공한 요청은 하나이고 나머지 수정본은 충돌로 보존된다. 재접속 후 최신 파일을 복원했을 때 누락된 블록이 없고 내용은 승인된 수정본과 일치한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:bytes"
+        },
+        {
+          "@id": "urn:sdnotes:fresh"
+        },
+        {
+          "@id": "urn:sdnotes:ismatch"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:end",
+      "@type": "Invariant",
+      "description": "묶음 크기와 관계없이 동일한 시점의 데이터를 조회한 결과와 누락된 키의 처리 방식이 같아야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:end",
+      "@type": "Failure",
+      "description": "응답 일부가 빠졌는데도 걸린 시간만 비교하면 처리량이 늘었다고 잘못 판단할 수 있다. 첫 실행의 연결 준비 시간까지 포함하면 비교 순서에 따라 결과가 달라진다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:end"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:end"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:end:1",
+      "@type": "Option",
+      "label": "건별 순차 조회",
+      "condition": "앞선 결과를 알아야 다음 키를 정할 수 있거나 조회할 항목이 적다.",
+      "cost": "호출마다 응답을 기다려야 하므로 왕복 지연이 누적된다."
+    },
+    {
+      "@id": "urn:sdnotes:option:end:2",
+      "@type": "Option",
+      "label": "일괄 조회",
+      "condition": "조회할 키가 미리 정해져 있고 저장소에서 여러 키를 한 번에 읽을 수 있다.",
+      "cost": "큰 응답을 한꺼번에 처리하는 동안 메모리 사용량과 다른 요청의 대기 시간이 증가할 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:end",
+      "@type": "Chapter",
+      "label": "배움은 계속된다",
+      "section": "1권 16장",
+      "summary": "한국어판 1권 마지막 장에 맞춰 별도로 작성한 복습 과제다. 2장의 규모 추정을 바탕으로 같은 데이터 1,000건을 한 건씩 조회할 때와 묶어서 조회할 때의 차이를 예측한다. 결과의 정확성을 먼저 확인하고, 어떤 조건에서 묶음 크기를 바꿀지 수치로 정한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:evaluate"
+        },
+        {
+          "@id": "urn:sdnotes:slo"
+        },
+        {
+          "@id": "urn:sdnotes:signal"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:02"
+        },
+        {
+          "@id": "urn:sdnotes:04"
+        },
+        {
+          "@id": "urn:sdnotes:15"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://www.yes24.com/product/goods/103413340"
+        },
+        {
+          "@id": "https://prometheus.io/docs/practices/histograms/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:end"
+      },
+      "question": "설계할 때 세운 가정이 실제 환경에서도 맞는지 어떻게 확인할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:end"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:end"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:end:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:end:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:end",
+      "@type": "Check",
+      "procedure": "단일 저장소에 연결을 미리 열고 재시도 없이 각 조건을 반복한다. 전체 키 중 일부가 존재하지 않는 경우도 포함해 기준 결과와 대조한다.",
+      "expected": "결과 불일치가 0건이고 묶음당 한 번 요청하는 조건에서 요청 횟수는 각각 1,000회, 100회, 10회, 1회다. 측정한 소요 시간과 계산한 왕복 대기 시간은 따로 기록한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:p99"
+        },
+        {
+          "@id": "urn:sdnotes:ismatch"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:16",
+      "@type": "Invariant",
+      "description": "같은 시점의 좌표와 거리 계산식을 쓰면 색인으로 찾은 반경 내 가게 집합은 전수 계산 결과와 같아야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:16",
+      "@type": "Failure",
+      "description": "고정된 수의 이웃 셀만 조회하면 반경을 넓혔을 때 더 먼 셀에 있는 가게가 빠진다. 거리 검사를 생략하면 원의 바깥쪽 모서리에 있는 가게까지 노출된다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:16"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:16"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:16:1",
+      "@type": "Option",
+      "label": "지오해시(Geohash)",
+      "condition": "위치를 문자열로 표현해 접두어로 검색하고, 같은 지역의 후보 목록을 여러 요청에서 재사용할 때",
+      "cost": "같은 크기의 셀에도 도심에서는 후보가 집중된다. 셀을 더 잘게 나누면 조회할 셀이 늘어난다."
+    },
+    {
+      "@id": "urn:sdnotes:option:16:2",
+      "@type": "Option",
+      "label": "쿼드트리(Quadtree)",
+      "condition": "상권마다 가게 밀도 차이가 커서 밀집한 구역만 더 잘게 나눌 때",
+      "cost": "가게가 늘거나 줄 때 노드를 분할·병합하고 변경된 색인을 배포해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:16",
+      "@type": "Chapter",
+      "label": "근접성 서비스",
+      "section": "2권 1장",
+      "summary": "검색 지점과 같은 격자에 있는 가게만 조회하면 경계 너머의 가게가 빠진다. 검색 범위와 겹치는 격자를 모두 조회한 뒤, 사용자와 가게 사이의 직선거리로 결과를 추린다. 격자별로 가게 ID를 캐시해도 최종 거리는 요청마다 다시 계산한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:geo"
+        },
+        {
+          "@id": "urn:sdnotes:indexing"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:17"
+        },
+        {
+          "@id": "urn:sdnotes:18"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/16.%20Proximity%20Service/Readme.md"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:16"
+      },
+      "question": "검색 반경 안에 있는데도 길 건너 가게가 검색되지 않는 이유는 무엇일까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:16"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:16"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:16:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:16:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:16",
+      "@type": "Check",
+      "procedure": "격자 모서리와 반경 경계의 안팎에 가게를 배치한다. 검색 반경을 셀 너비보다 작게, 크게 바꿔 가며 도심과 외곽에서 전수 계산 결과와 대조한다.",
+      "expected": "페이지를 모두 합친 결과에서 누락·중복·반경 초과가 각각 0건이어야 한다. 이 조건을 만족하는 설정끼리 후보 수와 조회 지연의 99백분위수(p99)를 비교한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:recall"
+        },
+        {
+          "@id": "urn:sdnotes:p99"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:17",
+      "@type": "Invariant",
+      "description": "서버는 권한 회수가 확정된 뒤 해당 세션의 위치를 새로 전송하지 않으며, 종료를 확인한 기기는 늦게 도착한 좌표를 무시한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:17",
+      "@type": "Failure",
+      "description": "구독만 해제하면 이미 전송 중이던 좌표가 종료 알림보다 늦게 도착할 수 있다. TTL만으로는 공유 권한을 즉시 회수할 수 없다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:17"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:17"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:17:1",
+      "@type": "Option",
+      "label": "주기적 조회",
+      "condition": "지도 화면을 열어 둔 동안만 위치가 필요하고 갱신 간격만큼 지연을 허용할 때",
+      "cost": "이동이 없어도 조회가 반복된다. 다음 조회까지 화면에 이전 위치가 남을 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:option:17:2",
+      "@type": "Option",
+      "label": "변경 시 전송",
+      "condition": "친구의 이동을 짧은 간격으로 반영해야 하며 장기 연결을 유지할 수 있을 때",
+      "cost": "친구 수에 따라 전송량이 늘어난다. 연결이 끊긴 동안 누락된 변경을 재접속 시 보완해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:17",
+      "@type": "Chapter",
+      "label": "주변 친구",
+      "section": "2권 2장",
+      "summary": "위치의 최신 여부와 공유 권한을 따로 확인한다. 위치마다 공유 세션 ID와 순번을 기록하고, 서버는 전송 직전에 현재 권한과 세션을 확인한다. 클라이언트도 공유 종료를 확인한 세션의 좌표를 다시 표시하지 않는다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:geo"
+        },
+        {
+          "@id": "urn:sdnotes:fanout"
+        },
+        {
+          "@id": "urn:sdnotes:ttl"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:12"
+        },
+        {
+          "@id": "urn:sdnotes:16"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/17.%20Nearby%20Friends/README.md"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:17"
+      },
+      "question": "친구가 위치 공유를 껐는데 이전 위치가 다시 표시되는 일을 어떻게 막을까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:17"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:17"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:17:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:17:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:17",
+      "@type": "Check",
+      "procedure": "좌표 전송을 지연시킨 상태에서 공유를 끈 뒤 다시 켠다. 이전 세션의 좌표를 뒤늦게 전달하고 친구 기기를 재접속시킨다.",
+      "expected": "권한 회수 이후 이전 세션으로 새로 전송한 건수와 종료 확인 후 이전 좌표를 표시한 건수가 모두 0이어야 한다. 재접속 후에는 현재 세션에서 허용한 최신 좌표만 보여야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:fresh"
+        },
+        {
+          "@id": "urn:sdnotes:loss"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:18",
+      "@type": "Invariant",
+      "description": "통제 정보를 반영한 새 경로에는 통제 구간이 없어야 하며 이미 지난 구간은 재탐색 대상에서 제외한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:18",
+      "@type": "Failure",
+      "description": "화면에 표시된 타일만 기준으로 판단하면 화면 밖의 통제 구간을 빠뜨릴 수 있다. 통제 전의 경로 응답이 늦게 도착해 새 안내를 덮어쓰는 경우도 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:18"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:18"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:18:1",
+      "@type": "Option",
+      "label": "주기적 경로 재계산",
+      "condition": "동시 이용자가 적고 다음 갱신까지 교통 정보 반영을 늦출 수 있을 때",
+      "cost": "교통 상황이 그대로여도 같은 경로를 다시 계산한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:18:2",
+      "@type": "Option",
+      "label": "구간별 영향 경로 조회",
+      "condition": "이용자가 많고 공사나 사고로 영향을 받는 경로가 일부에 한정될 때",
+      "cost": "주행 진행 상황과 도로 구간별 사용자 색인을 갱신해야 한다. 주요 도로가 막히면 재계산 요청이 집중된다."
+    },
+    {
+      "@id": "urn:sdnotes:18",
+      "@type": "Chapter",
+      "label": "구글 맵",
+      "section": "2권 3장",
+      "summary": "지도 화면은 확대 단계별 이미지 타일로 제공하고, 경로는 교차점과 도로 구간을 연결한 그래프로 계산한다. 통제된 구간이 남은 경로에 포함된 사용자만 골라 다시 안내하면 전체 경로를 재계산할 필요가 없다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:geo"
+        },
+        {
+          "@id": "urn:sdnotes:cdn"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        },
+        {
+          "@id": "urn:sdnotes:indexing"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:14"
+        },
+        {
+          "@id": "urn:sdnotes:16"
+        },
+        {
+          "@id": "urn:sdnotes:17"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/18.%20Google%20Maps/README.md"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:18"
+      },
+      "question": "도로 한 구간이 통제되면 어떤 사용자의 경로를 다시 계산해야 할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:18"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:18"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:18:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:18:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:18",
+      "@type": "Check",
+      "procedure": "두 구역을 잇는 도로를 통제하고, 통제 이전에 계산한 응답을 우회 경로 응답보다 늦게 전달한다. 우회로가 없는 경우도 시험한다.",
+      "expected": "예시에서 재계산할 경로는 400개다. 새 안내에서 통제 구간이 0건이어야 하며, 대체 경로가 없으면 경로를 찾을 수 없다고 표시해야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:hit"
+        },
+        {
+          "@id": "urn:sdnotes:fresh"
+        },
+        {
+          "@id": "urn:sdnotes:p99"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:19",
+      "@type": "Invariant",
+      "description": "동일한 소비 업무에서 이벤트 한 건의 효과는 한 번만 남고, 커밋한 오프셋 앞에 미처리 메시지가 없어야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:19",
+      "@type": "Failure",
+      "description": "이력만 먼저 커밋한 뒤 적립에 실패하면 재시도 때 미처리 건이 중복으로 분류된다. 반대로 적립만 먼저 확정하면 재전달 때 이중 적립된다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:19"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:19"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:19:1",
+      "@type": "Option",
+      "label": "처리 전 오프셋 확정",
+      "condition": "일부 표본이 빠져도 되는 통계처럼 재처리 비용이 누락 비용보다 클 때",
+      "cost": "오프셋 확정 후 처리 전에 중단되면 해당 메시지를 건너뛴다."
+    },
+    {
+      "@id": "urn:sdnotes:option:19:2",
+      "@type": "Option",
+      "label": "처리 후 오프셋 확정",
+      "condition": "포인트 적립처럼 누락을 허용할 수 없고 중복 반영을 차단할 수 있을 때",
+      "cost": "재전달에 대비한 이력 저장이 필요하다. 재처리 가능 기간보다 먼저 이력을 지우면 중복이 생긴다."
+    },
+    {
+      "@id": "urn:sdnotes:19",
+      "@type": "Chapter",
+      "label": "분산 메시지 큐",
+      "section": "2권 4장",
+      "summary": "다시 받아도 같은 거래를 두 번 반영하지 않도록 설계한다. 처리 이력과 업무 데이터를 한 트랜잭션으로 저장하고, 커밋이 끝난 뒤 다음에 읽을 위치인 오프셋을 확정한다. 외부 API 호출에는 별도의 멱등성 보장이 필요하다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:queue"
+        },
+        {
+          "@id": "urn:sdnotes:offset"
+        },
+        {
+          "@id": "urn:sdnotes:order"
+        },
+        {
+          "@id": "urn:sdnotes:idem"
+        },
+        {
+          "@id": "urn:sdnotes:durable"
+        },
+        {
+          "@id": "urn:sdnotes:atomic"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:10"
+        },
+        {
+          "@id": "urn:sdnotes:20"
+        },
+        {
+          "@id": "urn:sdnotes:21"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/19.%20Distributed%20Message%20Queue/README.md"
+        },
+        {
+          "@id": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html"
+        },
+        {
+          "@id": "https://kafka.apache.org/41/design/design/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:19"
+      },
+      "question": "소비자가 DB에 반영한 직후 중단되면 같은 메시지를 다시 처리해도 될까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:19"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:19"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:19:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:19:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:19",
+      "@type": "Check",
+      "procedure": "DB 커밋 직전과 직후에 소비자를 각각 강제 종료한다. 파티션을 재할당하고 동일 이벤트를 재전달한 뒤 처리 이력, 적립 원장, 오프셋을 대조한다.",
+      "expected": "두 경우 모두 500점 적립 내역과 처리 이력은 각각 1건이고 다음 읽기 위치는 42여야 한다. 중복 수신 횟수와 중복 적립 건수는 따로 집계한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:lag"
+        },
+        {
+          "@id": "urn:sdnotes:dup"
+        },
+        {
+          "@id": "urn:sdnotes:loss"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:20",
+      "@type": "Invariant",
+      "description": "표본이 없는 상태와 정상적으로 관측한 0건을 구분하고, 수집이 중단된 구간은 정상으로 판정하지 않는다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:20",
+      "@type": "Failure",
+      "description": "전송이 늦어진 과거 표본을 방금 수집했다는 이유로 정상으로 표시하면 현재 장애가 가려진다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:20"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:20"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:20:1",
+      "@type": "Option",
+      "label": "수집기가 주기적으로 조회하는 방식(Pull)",
+      "condition": "대상 서버 목록을 관리할 수 있고 각 서버에 직접 접속할 수 있을 때",
+      "cost": "수집 주기보다 짧게 실행되는 작업은 지표를 남기기 전에 끝날 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:option:20:2",
+      "@type": "Option",
+      "label": "대상에서 지표를 보내는 방식(Push)",
+      "condition": "실행 시간이 짧은 배치나 외부에서 접속하기 어려운 환경일 때",
+      "cost": "전송이 없는 이유를 확인하려면 대상 목록이나 실행 예정 시각을 별도로 관리해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:20",
+      "@type": "Chapter",
+      "label": "지표 모니터링 및 경보 시스템",
+      "section": "2권 5장",
+      "summary": "요청 건수와 마지막 수집 성공 시각을 함께 기록한다. 최근 표본이 없으면 수집 상태를 확인하고 서비스 외부에서 보낸 점검 요청의 결과와 대조한다. 수집 누락을 숫자 0으로 채우면 장애를 놓칠 수 있다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:slo"
+        },
+        {
+          "@id": "urn:sdnotes:signal"
+        },
+        {
+          "@id": "urn:sdnotes:window"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:01"
+        },
+        {
+          "@id": "urn:sdnotes:02"
+        },
+        {
+          "@id": "urn:sdnotes:10"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/20.%20Metrics%20Monitoring%20and%20Alerting%20System/README.md"
+        },
+        {
+          "@id": "https://sre.google/sre-book/monitoring-distributed-systems/"
+        },
+        {
+          "@id": "https://prometheus.io/docs/practices/histograms/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:20"
+      },
+      "question": "요청이 0건인 상황과 지표 수집이 중단된 상황을 어떻게 구분할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:20"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:20"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:20:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:20:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:20",
+      "@type": "Check",
+      "procedure": "15초마다 수집하고 60초간 새 표본이 없으면 경보를 내도록 설정한다. 요청만 중단한 경우, 수집만 중단한 경우, 과거 표본을 뒤늦게 받은 경우를 비교한다.",
+      "expected": "요청만 중단하면 수집 경보가 없어야 한다. 나머지 두 경우에는 60초가 지난 첫 평가에서 경보가 발생하고 최신 표본을 받은 뒤에만 복구해야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:availability"
+        },
+        {
+          "@id": "urn:sdnotes:p99"
+        },
+        {
+          "@id": "urn:sdnotes:series"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:21",
+      "@type": "Invariant",
+      "description": "동일한 원본과 집계 규칙으로 재계산하면 재전송 횟수와 도착 순서에 관계없이 날짜별 유효 클릭 수가 같아야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:21",
+      "@type": "Failure",
+      "description": "중복 제거 이력의 보존 기간이 짧으면 늦게 도착한 복제본을 새 클릭으로 집계한다. 재집계한 총액을 기존 청구액에 더해도 이중 청구된다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:21"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:21"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:21:1",
+      "@type": "Option",
+      "label": "실시간 잠정 집계",
+      "condition": "광고주가 캠페인 도중 클릭 추이를 빠르게 확인해야 할 때",
+      "cost": "아직 도착하지 않은 이벤트 때문에 나중에 값이 바뀔 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:option:21:2",
+      "@type": "Option",
+      "label": "원본 기반 배치 집계",
+      "condition": "청구 금액을 확정하거나 집계 오류를 바로잡을 때",
+      "cost": "원본 보관 비용과 재처리 시간이 필요하고 마감 이후 변경 이력도 보관해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:21",
+      "@type": "Chapter",
+      "label": "광고 클릭 이벤트 집계",
+      "section": "2권 6장",
+      "summary": "정산 시간대와 클릭 발생 시각으로 집계 날짜를 정하고, 같은 클릭 ID는 한 번만 반영한다. 스트리밍 집계에서 어느 시각까지 처리가 진행됐는지를 나타내는 워터마크와 마감 후 정정 규칙을 구분한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:window"
+        },
+        {
+          "@id": "urn:sdnotes:watermark"
+        },
+        {
+          "@id": "urn:sdnotes:idem"
+        },
+        {
+          "@id": "urn:sdnotes:reconcile"
+        },
+        {
+          "@id": "urn:sdnotes:order"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:08"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        },
+        {
+          "@id": "urn:sdnotes:26"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/21.%20Ad%20Click%20Event%20Aggregation/README.md"
+        },
+        {
+          "@id": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/"
+        },
+        {
+          "@id": "https://beam.apache.org/documentation/programming-guide/#watermarks-and-late-data"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:21"
+      },
+      "question": "자정 직전 클릭이 다음 날 두 번 도착했다면 어느 날짜에 몇 건을 반영할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:21"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:21"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:21:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:21:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:21",
+      "@type": "Check",
+      "procedure": "한 ID의 이벤트를 마감 전후로 나눠 전달하고, 마감 후 처음 들어오는 다른 ID도 추가한다. 같은 구간의 보정 작업을 두 번 실행한다.",
+      "expected": "유효한 두 ID가 같은 날짜에 발생했다면 보정 후 총 2건이어야 한다. 두 번째 보정에 따른 추가 청구액은 0원이어야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:dup"
+        },
+        {
+          "@id": "urn:sdnotes:ismatch"
+        },
+        {
+          "@id": "urn:sdnotes:fresh"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:22",
+      "@type": "Invariant",
+      "description": "각 숙박일의 확정 수량과 유효한 임시 배정 수량의 합은 판매 한도 이내여야 하며, 한 예약의 숙박일은 모두 배정되거나 모두 해제돼야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:22",
+      "@type": "Failure",
+      "description": "날짜마다 독립적으로 커밋하면 예약에 실패해도 첫날 재고가 줄어든다. 만료와 승인 처리가 동시에 성공하면 이미 해제한 객실을 다시 확정할 수 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:22"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:22"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:22:1",
+      "@type": "Option",
+      "label": "조건부 UPDATE",
+      "condition": "판매 가능 여부를 숙박일별 재고 행의 조건으로 판정할 수 있을 때",
+      "cost": "누락된 날짜나 일부 날짜만 갱신된 경우를 확인해 전체를 롤백해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:22:2",
+      "@type": "Option",
+      "label": "비관적 잠금",
+      "condition": "연결된 여러 재고 행을 읽은 뒤 배정 규칙을 적용해야 할 때",
+      "cost": "경합이 심하면 잠금 대기가 길어진다. 잠금 순서를 통일하고 교착 상태가 발생하면 트랜잭션을 재시도해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:22:3",
+      "@type": "Option",
+      "label": "버전 기반 낙관적 잠금",
+      "condition": "동일한 재고에 대한 경쟁이 적고 충돌 시 재시도가 가능할 때",
+      "cost": "특정 날짜에 예약이 집중되면 여러 날짜의 변경을 반복해서 시도할 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:22",
+      "@type": "Chapter",
+      "label": "호텔 예약 시스템",
+      "section": "2권 7장",
+      "summary": "호텔·객실 유형·숙박일별로 판매 한도를 관리하고 모든 숙박일을 한 트랜잭션에서 임시 배정한다. 어느 하루라도 배정에 실패하면 전체 변경을 롤백한다. 결제를 기다리는 동안에는 DB 잠금을 풀고 임시 배정에 만료 시각을 둔다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:reserve"
+        },
+        {
+          "@id": "urn:sdnotes:atomic"
+        },
+        {
+          "@id": "urn:sdnotes:contention"
+        },
+        {
+          "@id": "urn:sdnotes:idem"
+        },
+        {
+          "@id": "urn:sdnotes:latency"
+        },
+        {
+          "@id": "urn:sdnotes:ttl"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:04"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        },
+        {
+          "@id": "urn:sdnotes:26"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/22.%20Hotel%20Reservation%20System/README.md"
+        },
+        {
+          "@id": "https://www.postgresql.org/docs/current/transaction-iso.html"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:22"
+      },
+      "question": "여러 날을 예약할 때 마지막 하루만 매진됐다면 나머지 날짜의 객실은 어떻게 처리할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:22"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:22"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:22:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:22:2"
+        },
+        {
+          "@id": "urn:sdnotes:option:22:3"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:22",
+      "@type": "Check",
+      "procedure": "서로 다른 예약 ID로 마지막 객실을 동시에 요청한 뒤 성공한 ID를 재전송한다. 이어서 해당 예약의 만료 처리를 먼저 확정하고 결제 승인 통지를 두 번 전달한다. 만료 작업이 지연돼 임시 배정 상태가 남은 채로 기한이 지난 경우에도 같은 시험을 반복한다.",
+      "expected": "임시 배정은 한 건만 성공하고 재시도로 재고가 더 줄지 않아야 한다. 만료 후에는 2개와 1개로 복구되고, 늦은 승인에 대해서는 취소나 환불이 한 번만 반영돼야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:ismatch"
+        },
+        {
+          "@id": "urn:sdnotes:wait"
+        },
+        {
+          "@id": "urn:sdnotes:dup"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:23",
+      "@type": "Invariant",
+      "description": "수락이 확인된 수신자와 영구 거절된 수신자는 자동 재시도 대상에서 제외한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:23",
+      "@type": "Failure",
+      "description": "메일 한 건에 성공 여부만 기록하면 일부 수신자의 일시 오류 때문에 전체를 재발송할 수 있다. SMTP 최종 응답이 유실된 경우에는 발신 측 기록만으로 중복 배달을 완전히 막을 수 없다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:23"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:23"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:23:1",
+      "@type": "Option",
+      "label": "요청 중 직접 전송",
+      "condition": "전송 대상이 적고 발신자가 상대 서버의 응답을 기다려도 될 때",
+      "cost": "상대 서버 지연이 요청 시간에 포함된다. 전송 결과를 남기기 전에 연결이 끊기면 수락 여부를 알기 어렵다."
+    },
+    {
+      "@id": "urn:sdnotes:option:23:2",
+      "@type": "Option",
+      "label": "수신자별 비동기 전송",
+      "condition": "대량 발송에서 느린 도메인과 정상 도메인을 분리해야 할 때",
+      "cost": "전송 대기 시간과 재시도 횟수를 관리하고 접수 이후의 결과를 별도로 제공해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:23",
+      "@type": "Chapter",
+      "label": "분산 이메일 서비스",
+      "section": "2권 8장",
+      "summary": "첨부 파일은 객체 저장소에 한 번 저장하고, 수신자별로 전송 상태를 기록한다. 일시적으로 전송에 실패한 주소만 다시 시도한다. 상대편 메일 서버의 수락과 사용자의 수신함 도착, 읽음 여부는 구분한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:queue"
+        },
+        {
+          "@id": "urn:sdnotes:indexing"
+        },
+        {
+          "@id": "urn:sdnotes:retry"
+        },
+        {
+          "@id": "urn:sdnotes:idem"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:10"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        },
+        {
+          "@id": "urn:sdnotes:24"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/23.%20Distributed%20Email%20Service/README.md"
+        },
+        {
+          "@id": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:23"
+      },
+      "question": "대용량 메일을 여러 명에게 보냈는데 한 명만 전송에 실패하면 누구에게 다시 보내야 할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:23"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:23"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:23:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:23:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:23",
+      "@type": "Check",
+      "procedure": "세 수신자에게 서로 다른 응답을 반환하고 전송 작업을 재시작한다. 별도 시험에서는 본문 전송 직후 상대 서버와의 연결을 끊는다.",
+      "expected": "첫 시험에서 재시도 대상은 B 한 명이고 A의 재전송은 0건이어야 한다. 두 번째 시험에서는 결과 미확정 상태와 후속 처리 이력을 확인할 수 있어야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:lag"
+        },
+        {
+          "@id": "urn:sdnotes:fresh"
+        },
+        {
+          "@id": "urn:sdnotes:loss"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:24",
+      "@type": "Invariant",
+      "description": "완료 전에는 이전 버전이 유지되고, 완료 후에는 같은 업로드 ID와 같은 조각 목록으로 요청해도 하나의 완성된 버전만 만들어져야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:24",
+      "@type": "Failure",
+      "description": "조각 검증 전에 최신 버전을 변경하면 일부만 저장된 객체가 노출된다. 회수 작업이 오래된 상태를 기준으로 조각을 지우면 방금 완료한 버전이 손상된다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:24"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:24"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:24:1",
+      "@type": "Option",
+      "label": "전체 복제",
+      "condition": "자주 읽거나 장애 직후 빠른 복구가 필요한 객체를 저장할 때",
+      "cost": "복제본 수만큼 저장 공간과 쓰기 트래픽이 늘어난다."
+    },
+    {
+      "@id": "urn:sdnotes:option:24:2",
+      "@type": "Option",
+      "label": "소거 코딩(Erasure Coding)",
+      "condition": "큰 객체를 오래 보관하고 복구에 드는 연산과 네트워크 비용을 감수할 수 있을 때",
+      "cost": "손상된 조각을 복원하려면 여러 노드에서 다른 조각을 읽고 복구 연산을 수행해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:24",
+      "@type": "Chapter",
+      "label": "S3와 유사한 객체 저장소",
+      "section": "2권 9장",
+      "summary": "업로드 중인 조각과 조회 가능한 객체 버전을 분리한다. 필요한 조각이 모두 저장되고 무결성 검사를 통과한 뒤에만 새 버전의 메타데이터를 공개한다. 이때 업로드 완료 결과도 함께 저장해 응답이 유실돼도 같은 결과를 돌려준다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:chunk"
+        },
+        {
+          "@id": "urn:sdnotes:durable"
+        },
+        {
+          "@id": "urn:sdnotes:version"
+        },
+        {
+          "@id": "urn:sdnotes:replica"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:14"
+        },
+        {
+          "@id": "urn:sdnotes:15"
+        },
+        {
+          "@id": "urn:sdnotes:23"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/24.%20S3-like%20Object%20Storage/README.md"
+        },
+        {
+          "@id": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:24"
+      },
+      "question": "대용량 파일을 올리다 연결이 끊겨도 이전 버전을 온전히 제공하려면 어떻게 해야 할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:24"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:24"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:24:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:24:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:24",
+      "@type": "Check",
+      "procedure": "조각 하나를 누락한 상태로 완료를 요청한 뒤 다시 올린다. 완료 응답을 유실시키고 같은 요청을 재전송하면서 회수 작업을 실행한다.",
+      "expected": "첫 요청 직후에는 이전 버전이 조회돼야 한다. 재전송 후에는 새 버전이 한 개만 존재하고, 회수 작업 뒤 내려받은 파일의 크기와 체크섬이 원본과 같아야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:bytes"
+        },
+        {
+          "@id": "urn:sdnotes:ismatch"
+        },
+        {
+          "@id": "urn:sdnotes:rto"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:25",
+      "@type": "Invariant",
+      "description": "같은 시즌의 같은 경기 결과는 한 번만 반영되고, 같은 시점의 점수와 동점 규칙으로 순위를 계산하면 샤드 수와 관계없이 결과가 같아야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:25",
+      "@type": "Failure",
+      "description": "샤드별로 동점 처리 순서가 다르면 전체 10위 안에 들어야 할 선수가 후보에서 빠질 수 있다. 이전 시즌 결과를 늦게 받았을 때 현재 시즌 점수에 합산하는 오류도 생긴다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:25"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:25"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:25:1",
+      "@type": "Option",
+      "label": "시즌별 단일 정렬 집합",
+      "condition": "시즌 참가자와 갱신량이 한 노드의 메모리와 처리 한도 이내일 때",
+      "cost": "참가자가 몰리는 시즌에는 한 노드에 쓰기가 집중된다."
+    },
+    {
+      "@id": "urn:sdnotes:option:25:2",
+      "@type": "Option",
+      "label": "사용자 ID 기준 분산",
+      "condition": "노드 한 대에서 전체 점수 갱신을 처리하기 어려울 때",
+      "cost": "전역 순위를 계산하려면 여러 샤드를 조회해야 한다. 동점자가 많으면 보조 정렬 기준으로 순서를 구하는 비용도 커진다."
+    },
+    {
+      "@id": "urn:sdnotes:25",
+      "@type": "Chapter",
+      "label": "실시간 게임 순위표",
+      "section": "2권 10장",
+      "summary": "각 샤드의 상위 10명을 합쳐 다시 정렬하면 전체 상위 10명을 구할 수 있다. 개인 순위는 모든 샤드에서 자신보다 앞선 사람 수를 합산한 값에 1을 더한다. 두 조회 모두 동점 처리 규칙과 집계 기준 시각이 같아야 한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:rank"
+        },
+        {
+          "@id": "urn:sdnotes:shard"
+        },
+        {
+          "@id": "urn:sdnotes:order"
+        },
+        {
+          "@id": "urn:sdnotes:idem"
+        },
+        {
+          "@id": "urn:sdnotes:indexing"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:05"
+        },
+        {
+          "@id": "urn:sdnotes:13"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/25.%20Real-time%20Gaming%20Leaderboard/README.md"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:25"
+      },
+      "question": "사용자별로 순위표를 나누면 전체 상위 10명과 내 순위를 어떻게 구할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:25"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:25"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:25:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:25:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:25",
+      "@type": "Check",
+      "procedure": "10위 경계에 동점자를 배치하고 같은 경기 결과를 중복·역순으로 전달한다. 시즌을 바꾼 뒤 이전 시즌 결과를 추가하고 원본 전체를 정렬한 값과 대조한다.",
+      "expected": "동일 시점의 전체 상위 10명과 개인 순위가 전수 정렬 결과와 일치해야 한다. 이전 시즌의 지연 이벤트로 인한 새 시즌 점수 변동은 0점이어야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:fresh"
+        },
+        {
+          "@id": "urn:sdnotes:ismatch"
+        },
+        {
+          "@id": "urn:sdnotes:skew"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:26",
+      "@type": "Invariant",
+      "description": "같은 결제 시도에서 승인 금액을 중복 반영하지 않고, 각 원장 거래의 차변과 대변 합계는 통화별로 일치해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:26",
+      "@type": "Failure",
+      "description": "타임아웃을 실패로 처리해 새 키로 재승인하면 이중 청구가 발생할 수 있다. 웹훅 수신 순서만 기준으로 상태를 갱신하면 취소가 끝난 거래도 승인 상태로 되돌아간다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:26"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:26"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:26:1",
+      "@type": "Option",
+      "label": "같은 멱등 키로 재시도",
+      "condition": "결제사가 같은 키와 요청 내용에 대해 중복 승인을 방지하고 그 보장 기간이 남아 있을 때",
+      "cost": "보장 기간이 끝나거나 키가 달라지면 기존 거래와 별개로 승인될 수 있다."
+    },
+    {
+      "@id": "urn:sdnotes:option:26:2",
+      "@type": "Option",
+      "label": "결과 조회와 웹훅 대기",
+      "condition": "중복 방지 범위가 불확실하거나 승인 처리 자체가 오래 걸릴 때",
+      "cost": "최종 확인까지 주문을 보류해야 한다. 조회 결과가 늦게 반영되거나 웹훅이 유실되는 경우를 대비해 정기 대사가 필요하다."
+    },
+    {
+      "@id": "urn:sdnotes:26",
+      "@type": "Chapter",
+      "label": "결제 시스템",
+      "section": "2권 11장",
+      "summary": "타임아웃만으로는 결제 실패를 확정할 수 없다. 우선 기존 결제 시도를 결과 미확정으로 기록하고 결제사 거래 내역을 조회한다. 같은 요청을 재전송하려면 결제사가 멱등 키의 재사용을 허용하는 범위와 보관 기간을 먼저 확인한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:idem"
+        },
+        {
+          "@id": "urn:sdnotes:ledger"
+        },
+        {
+          "@id": "urn:sdnotes:retry"
+        },
+        {
+          "@id": "urn:sdnotes:reconcile"
+        },
+        {
+          "@id": "urn:sdnotes:outbox"
+        },
+        {
+          "@id": "urn:sdnotes:identity"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:10"
+        },
+        {
+          "@id": "urn:sdnotes:22"
+        },
+        {
+          "@id": "urn:sdnotes:27"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/26.%20Payment%20System/README.md"
+        },
+        {
+          "@id": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+        },
+        {
+          "@id": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html"
+        },
+        {
+          "@id": "https://docs.stripe.com/api/idempotent_requests"
+        },
+        {
+          "@id": "https://docs.stripe.com/webhooks"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:26"
+      },
+      "question": "결제사에 승인 요청을 보낸 뒤 응답이 끊기면 새로 결제를 요청해도 될까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:26"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:26"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:26:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:26:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:26",
+      "@type": "Check",
+      "procedure": "승인 직후 응답을 끊고 조회 결과와 중복 웹훅을 동시에 전달한다. 전액 취소 후 이전 승인 통지를 다시 보낸 뒤 결제사 내역과 내부 기록을 대조한다.",
+      "expected": "예시에서 결제사 승인과 전액 취소는 각각 1건, 최종 순결제액은 0원이어야 한다. 내부 상태는 취소 완료이며 원장 차액과 대사 후 미확정 건수는 모두 0이어야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:dup"
+        },
+        {
+          "@id": "urn:sdnotes:ismatch"
+        },
+        {
+          "@id": "urn:sdnotes:unknown"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:27",
+      "@type": "Invariant",
+      "description": "같은 기준 시점에 통화별 가용액, 보류액, 이체 중 금액을 중복 없이 합산한 총액은 외부 입출금과 수수료가 없다면 일정해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:27",
+      "@type": "Failure",
+      "description": "입금은 커밋됐으나 응답만 유실된 상태에서 출금액을 돌려주면 총액이 증가한다. 이벤트 재생 중 외부 이체 명령을 다시 보내도 중복 이체가 발생할 수 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:27"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:27"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:27:1",
+      "@type": "Option",
+      "label": "예약·확정·취소(TCC)",
+      "condition": "잔액을 먼저 보류할 수 있고 이미 쓴 금액을 사후에 회수하기 어려울 때",
+      "cost": "조정자가 중단되면 결정을 확인할 때까지 보류액을 쓸 수 없다. 취소 후 뒤늦게 도착한 예약도 차단해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:27:2",
+      "@type": "Option",
+      "label": "사가(Saga)",
+      "condition": "각 단계를 독립적으로 커밋할 수 있고 실패한 단계를 보상할 수 있을 때",
+      "cost": "중간 상태가 노출될 수 있다. 보상 작업도 실패하거나 중복 실행될 수 있어 별도 진행 이력이 필요하다."
+    },
+    {
+      "@id": "urn:sdnotes:27",
+      "@type": "Chapter",
+      "label": "전자 지갑",
+      "section": "2권 12장",
+      "summary": "먼저 이체 ID로 확정 여부와 각 지갑의 처리 이력을 조회한다. 확정한 이체라면 미완료 단계만 같은 ID로 다시 실행한다. 입금 여부를 확인하지 않고 출금을 취소하면 보낸 사람과 받은 사람이 같은 금액을 모두 쓸 수 있다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:ledger"
+        },
+        {
+          "@id": "urn:sdnotes:reserve"
+        },
+        {
+          "@id": "urn:sdnotes:atomic"
+        },
+        {
+          "@id": "urn:sdnotes:order"
+        },
+        {
+          "@id": "urn:sdnotes:snapshot"
+        },
+        {
+          "@id": "urn:sdnotes:durable"
+        },
+        {
+          "@id": "urn:sdnotes:idem"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:06"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        },
+        {
+          "@id": "urn:sdnotes:26"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/27.%20%20Digital%20Wallet/README.md"
+        },
+        {
+          "@id": "https://www.postgresql.org/docs/current/transaction-iso.html"
+        },
+        {
+          "@id": "https://docs.stripe.com/api/idempotent_requests"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:27"
+      },
+      "question": "서로 다른 샤드에 있는 지갑 사이에서 출금은 끝났지만 입금 응답이 없으면 어떻게 복구할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:27"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:27"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:27:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:27:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:27",
+      "@type": "Check",
+      "procedure": "확정 결정 직후와 입금 커밋 직후에 각각 중단한다. 복구 시 확정 요청을 반복하고 이전 취소 요청도 전달한다. 외부 호출을 제외한 상태로 원장을 재생한다.",
+      "expected": "두 경우 모두 최종 잔액은 A 7천 원, B 5천 원이고 보류액과 이체 중 금액은 0원이어야 한다. 원장을 재생한 잔액과 현재 잔액의 차이도 0원이어야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:ismatch"
+        },
+        {
+          "@id": "urn:sdnotes:dup"
+        },
+        {
+          "@id": "urn:sdnotes:unknown"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rule:28",
+      "@type": "Invariant",
+      "description": "같은 시작 상태와 같은 순서의 입력, 같은 체결 규칙을 적용하면 체결 순서·수량과 주문별 잔량이 일치해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:failure:28",
+      "@type": "Failure",
+      "description": "복구 시 처리 순번 대신 서버의 현재 시각이나 메시지 도착 순서를 사용하면 동가 주문의 우선순위가 달라질 수 있다. 이전 노드도 계속 쓰면 체결 기록이 갈릴 수 있다.",
+      "violates": {
+        "@id": "urn:sdnotes:rule:28"
+      },
+      "testedBy": {
+        "@id": "urn:sdnotes:check:28"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:option:28:1",
+      "@type": "Option",
+      "label": "입력 로그 전체 재생",
+      "condition": "로그가 짧거나 감사 목적으로 주문장 변화를 처음부터 확인할 때",
+      "cost": "기록이 누적되면 복구 시간이 길어진다. 각 시점에 적용한 체결 규칙도 보존해야 한다."
+    },
+    {
+      "@id": "urn:sdnotes:option:28:2",
+      "@type": "Option",
+      "label": "스냅샷 이후 로그 재생",
+      "condition": "주문량이 많고 장애 복구 시간을 단축해야 할 때",
+      "cost": "주문장 상태와 순번이 같은 시점을 가리키도록 저장해야 한다. 스냅샷 저장 빈도가 높으면 쓰기 비용이 커진다."
+    },
+    {
+      "@id": "urn:sdnotes:28",
+      "@type": "Chapter",
+      "label": "증권 거래소",
+      "section": "2권 13장",
+      "summary": "같은 종목의 주문·정정·취소에 처리 순번을 부여하고, 체결에 영향을 주는 규칙과 입력을 함께 기록한다. 가격 우선, 같은 가격에서는 접수 순서 우선이라는 규칙을 적용한다면 복구할 때에도 이 순서를 그대로 재현해야 한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:order"
+        },
+        {
+          "@id": "urn:sdnotes:snapshot"
+        },
+        {
+          "@id": "urn:sdnotes:durable"
+        },
+        {
+          "@id": "urn:sdnotes:identity"
+        },
+        {
+          "@id": "urn:sdnotes:offset"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:07"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        },
+        {
+          "@id": "urn:sdnotes:27"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/28.%20Stock%20Exchange/README.md"
+        },
+        {
+          "@id": "https://kafka.apache.org/41/design/design/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:28"
+      },
+      "question": "주문 처리 중 장애가 발생해도 복구 전과 같은 체결 결과를 얻으려면 무엇을 기록해야 할까?",
+      "protects": {
+        "@id": "urn:sdnotes:rule:28"
+      },
+      "canFailWith": {
+        "@id": "urn:sdnotes:failure:28"
+      },
+      "choices": [
+        {
+          "@id": "urn:sdnotes:option:28:1"
+        },
+        {
+          "@id": "urn:sdnotes:option:28:2"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:check:28",
+      "@type": "Check",
+      "procedure": "매도 주문 두 건을 반영한 스냅샷을 만든다. 매수 체결 후 결과를 전송하기 전에 중단하고, 복구한 결과를 전체 로그 재생 결과와 비교한다. 결과 통지도 재전송한다.",
+      "expected": "두 경로 모두 A 70주, B 20주 순으로 체결되고 B의 잔량은 30주여야 한다. 후속 시스템의 중복 체결 반영은 0건이어야 한다. 처리 지연은 중앙값과 p99.99를 별도로 측정한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:ismatch"
+        },
+        {
+          "@id": "urn:sdnotes:tail"
+        },
+        {
+          "@id": "urn:sdnotes:rto"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:lb",
+      "@type": "Supplement",
+      "label": "로드 밸런서 장애와 트래픽 전환",
+      "section": "운영 사례",
+      "summary": "애플리케이션 서버를 늘려도 모든 요청이 로드 밸런서 한 대를 거치면 그 장비가 단일 장애점(SPOF)이 된다. 장애 시 트래픽을 어느 경로로 전환할지, 남은 서버가 부하를 얼마나 감당할 수 있을지 함께 정한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:balance"
+        },
+        {
+          "@id": "urn:sdnotes:failover"
+        },
+        {
+          "@id": "urn:sdnotes:capacity"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:01"
+        },
+        {
+          "@id": "urn:sdnotes:20"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://velog.io/@choco3193/%EB%A1%9C%EB%93%9C-%EB%B0%B8%EB%9F%B0%EC%84%9C%EB%8A%94-SPOF%EA%B0%80-%EC%95%84%EB%8B%8C%EA%B0%80-%EB%A1%9C%EB%93%9C-%EB%B0%B8%EB%9F%B0%EC%84%9C-%EA%B0%80%EC%9A%A9%EC%84%B1"
+        },
+        {
+          "@id": "https://etcd.io/docs/v3.5/op-guide/failures/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:lb"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:lb",
+      "@type": "Check",
+      "procedure": "시험 환경에서 외부 요청을 일정하게 유지한 채 가용 영역 한 곳을 제외한다. 전환 전후의 오류 건수, 연결 복구 시간, 영역별 사용률을 기록한다. 배포 중에는 장시간 요청이 끝나기 전에 서버가 종료되는지도 확인한다.",
+      "expected": "실패한 요청 수와 복구 시간이 서비스 목표 이내이고, 남은 서버에 대기 요청이 계속 쌓이지 않아야 한다. 새 연결의 성공률과 기존 연결의 유지 여부는 따로 판정한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:rto"
+        },
+        {
+          "@id": "urn:sdnotes:availability"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:p1",
+      "@type": "Supplement",
+      "label": "포인터 추적으로 측정한 메모리 접근 시간",
+      "section": "실험 1",
+      "summary": "메모리를 한 번 읽는 데 걸리는 시간을 재려면 직전 값을 읽어야 다음 주소를 알 수 있게 배열을 구성한다. 여러 주소를 동시에 읽거나 다음 데이터를 미리 가져오는 효과가 측정에 덜 섞인다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:locality"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        },
+        {
+          "@id": "urn:sdnotes:latency"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:02"
+        },
+        {
+          "@id": "urn:sdnotes:p2"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://claude.ai/artifact/Ty5w6rZBvMQvq9HshHrioj"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:p1"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:p1",
+      "@type": "Check",
+      "procedure": "먼저 무작위 접근 순서를 유지한 채 배열 크기를 바꾼다. 다음으로 배열 크기를 고정한 채 접근 간격을 바꾼다. 각 조건에서 전체 소요 시간을 실제로 읽은 횟수로 나눠 비교한다.",
+      "expected": "캐시 용량을 넘어설 때 무작위 접근 시간이 어떻게 달라지는지 확인한다. 일정한 간격으로 읽은 값에는 하드웨어의 미리 읽기 효과가 포함될 수 있다. 128 B라는 간격이나 표의 지연 시간을 다른 장비에 그대로 적용하지 않는다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:access"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:p2",
+      "@type": "Supplement",
+      "label": "스레드 간 경합과 캐시 라인의 거짓 공유",
+      "section": "실험 2",
+      "summary": "서로 다른 코어의 스레드가 각자 다른 카운터를 갱신해도 두 카운터가 같은 캐시 라인에 있으면 코어 간에 쓰기 권한이 자주 바뀔 수 있다. 이 현상을 거짓 공유(false sharing)라고 한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:contention"
+        },
+        {
+          "@id": "urn:sdnotes:locality"
+        },
+        {
+          "@id": "urn:sdnotes:atomic"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:02"
+        },
+        {
+          "@id": "urn:sdnotes:p1"
+        },
+        {
+          "@id": "urn:sdnotes:25"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://claude.ai/artifact/4eRSgG8qiGMuETFRabEa6P"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:p2"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:p2",
+      "@type": "Check",
+      "procedure": "전체 연산 횟수를 고정하고 스레드 수를 늘리며 공유 카운터의 처리량을 잰다. 이어서 스레드마다 전용 카운터를 두고 스레드 수를 고정한 채 카운터 간격만 8 B와 128 B로 바꾼다.",
+      "expected": "모든 스레드가 끝난 뒤 합계가 같아야 한다. 전용 카운터의 간격을 벌렸을 때만 처리량이 뚜렷하게 늘면 거짓 공유를 의심할 수 있다. 실행마다 코어 배치가 달라질 수 있으므로 반복 측정한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:persec"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:p3",
+      "@type": "Supplement",
+      "label": "디스크 쓰기 지연과 데이터 내구성",
+      "section": "실험 3",
+      "summary": "write()가 성공해도 데이터가 운영체제의 캐시에만 남아 있을 수 있다. 장애 직전까지 어떤 데이터를 보존해야 하는지 정한 뒤, 성공 응답 전에 어디까지 동기화할지 결정한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:durable"
+        },
+        {
+          "@id": "urn:sdnotes:batch"
+        },
+        {
+          "@id": "urn:sdnotes:latency"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:02"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        },
+        {
+          "@id": "urn:sdnotes:27"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://claude.ai/artifact/LFFUJ2rLpchaPGsE3C9WBy"
+        },
+        {
+          "@id": "https://www.postgresql.org/docs/current/wal-intro.html"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:p3"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:p3",
+      "@type": "Check",
+      "procedure": "같은 파일 시스템에서 4 KB씩 쓰고 매번 동기화하는 경우와 여러 건을 묶어 동기화하는 경우를 비교한다. 성공 응답 시각과 동기화 완료 시각을 구분해 기록하고, 초당 처리 건수와 p99를 함께 확인한다.",
+      "expected": "그룹 커밋을 적용했다면 동기화 한 번에 확정되는 거래 수와 각 거래의 대기 시간을 함께 비교한다. 지연 시간만으로 전원 장애 시 데이터 보존 여부를 판단할 수 없으므로 복구 후 기록도 별도로 대조한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:p99"
+        },
+        {
+          "@id": "urn:sdnotes:persec"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:p4",
+      "@type": "Supplement",
+      "label": "네트워크 왕복 횟수와 일괄 조회",
+      "section": "실험 4",
+      "summary": "앞선 조회 결과가 없어도 다음 조회를 시작할 수 있다면 한 건씩 응답을 기다릴 필요가 없다. 파이프라이닝은 여러 명령을 연이어 보내고, 일괄 조회는 여러 키를 하나의 명령으로 요청한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:batch"
+        },
+        {
+          "@id": "urn:sdnotes:pipelining"
+        },
+        {
+          "@id": "urn:sdnotes:latency"
+        },
+        {
+          "@id": "urn:sdnotes:signal"
+        },
+        {
+          "@id": "urn:sdnotes:atomic"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:02"
+        },
+        {
+          "@id": "urn:sdnotes:06"
+        },
+        {
+          "@id": "urn:sdnotes:11"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://claude.ai/artifact/J2sdoLaUUJULfbc253r57V"
+        },
+        {
+          "@id": "https://redis.io/docs/latest/develop/using-commands/pipelining/"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:p4"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:p4",
+      "@type": "Check",
+      "procedure": "같은 키 1,000개를 같은 연결에서 조회한다. 한 번에 보내는 키 수를 바꾸면서 명령 수, 전송 바이트 수, CPU 시간, 연결 풀 대기 시간과 다른 요청의 p99를 함께 기록한다.",
+      "expected": "조회한 값이 모두 같고 오류가 없는지 먼저 확인한다. 일괄 조회로 전체 소요 시간이 줄어도 응답 버퍼 사용량이나 다른 요청의 p99가 허용 범위를 넘으면 한 번에 조회하는 키 수를 줄인다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:p99"
+        },
+        {
+          "@id": "urn:sdnotes:bytes"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:rate",
+      "@type": "Supplement",
+      "label": "초당 100건을 제한하는 다섯 가지 방식",
+      "section": "실험 5",
+      "summary": "어떤 시점에서든 직전 1초 동안 100건까지만 허용할지, 초당 100건씩 처리하되 일시적으로 더 많은 요청을 허용할지 먼저 정한다. 같은 초당 100건이라도 두 기준에 따라 허용 건수가 달라진다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:limit"
+        },
+        {
+          "@id": "urn:sdnotes:window"
+        },
+        {
+          "@id": "urn:sdnotes:atomic"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:04"
+        },
+        {
+          "@id": "urn:sdnotes:06"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://claude.ai/artifact/S7a8YxTnxKkbaozhd1bKak"
+        },
+        {
+          "@id": "https://github.com/liquidslr/system-design-notes"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:rate"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:rate",
+      "@type": "Check",
+      "procedure": "동일한 요청 시각 목록으로 각 알고리즘을 실행한다. 시간 정밀도와 동시 요청 구분 방식, 거절한 요청의 집계 여부를 통일한다. Redis에서는 INCR 직후에 클라이언트를 중단하고, 증가와 만료 설정을 Lua 스크립트 하나로 처리한 결과와 비교한다.",
+      "expected": "연속된 모든 1초에 100건 이하를 요구하면 101건부터 기준을 위반한다. 토큰 버킷은 초기 잔량과 충전량을 합친 범위에서 판정한다. 만료가 필요한 Redis 키에 TTL이 설정되지 않은 경우도 없어야 한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:qps"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:video",
+      "@type": "Supplement",
+      "label": "영상 인코딩 작업을 나누는 기준과 전송 비용",
+      "section": "실험 6",
+      "summary": "영상을 짧게 나누면 여러 작업자가 동시에 인코딩할 수 있지만, 작업마다 준비와 병합에 시간이 든다. 인코딩 작업의 길이, 업로드를 재개할 때의 전송 단위, 재생 중 화질을 바꾸는 세그먼트 길이는 각각 정한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:chunk"
+        },
+        {
+          "@id": "urn:sdnotes:adaptive"
+        },
+        {
+          "@id": "urn:sdnotes:cdn"
+        },
+        {
+          "@id": "urn:sdnotes:queue"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:14"
+        },
+        {
+          "@id": "urn:sdnotes:09"
+        },
+        {
+          "@id": "urn:sdnotes:24"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://claude.ai/artifact/F8TuUa2imHLrURerVvv4Ao"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:video"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:video",
+      "@type": "Check",
+      "procedure": "같은 영상과 워커 수를 유지하고 분할 길이만 바꾸며 전체 완료 시간과 CPU 시간 합계를 비교한다. 그다음 분할 길이를 고정한 뒤 대기열 처리 순서만 바꿔 영상 길이별 p99를 측정한다.",
+      "expected": "표에서는 10초 단위 작업의 완료 시간이 49.7초로 가장 짧았다. 다른 환경에서는 워커 수와 작업당 준비 시간에 따라 결과가 달라진다. 짧은 영상의 개선 효과와 긴 영상의 지연을 각각 서비스 목표와 대조한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:bytes"
+        },
+        {
+          "@id": "urn:sdnotes:latency-start"
+        },
+        {
+          "@id": "urn:sdnotes:persec"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:drive",
+      "@type": "Supplement",
+      "label": "파일 편집 방식에 따른 재전송량과 버전 관리",
+      "section": "실험 7",
+      "summary": "파일 앞부분에 내용을 끼워 넣으면 고정 크기 블록의 뒤쪽 경계가 모두 어긋날 수 있다. 내용 기반 분할(CDC)은 데이터 패턴으로 경계를 정해 바뀌지 않은 블록을 다시 쓰기 쉽다. 파일 끝에만 내용을 추가한다면 고정 크기 분할이 더 유리할 수 있다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:block"
+        },
+        {
+          "@id": "urn:sdnotes:chunk"
+        },
+        {
+          "@id": "urn:sdnotes:version"
+        },
+        {
+          "@id": "urn:sdnotes:cache"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:15"
+        },
+        {
+          "@id": "urn:sdnotes:06"
+        },
+        {
+          "@id": "urn:sdnotes:24"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://claude.ai/artifact/1WjdgDWErvCwKniTEK3SwC"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:drive"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:drive",
+      "@type": "Check",
+      "procedure": "같은 파일에 추가, 덮어쓰기, 삽입, 삭제를 각각 적용해 재전송량과 블록 수를 잰다. 이전 버전을 읽은 요청을 잠시 멈추고 새 버전을 저장한 뒤 읽기를 재개한다. 권한 회수 직후에 새 버전을 공개하는 상황도 따로 시험한다.",
+      "expected": "복원한 파일의 내용이 편집 결과와 일치하고 이전 값이 최신 버전으로 다시 저장되지 않아야 한다. 접근 권한을 회수한 뒤 공개한 내용은 권한을 잃은 사용자가 읽을 수 없어야 한다. 원문의 권한 및 충돌 실험은 실제 서비스의 운영 실적과 구분한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:bytes"
+        },
+        {
+          "@id": "urn:sdnotes:ismatch"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:ocr",
+      "@type": "Supplement",
+      "label": "PDF 유형에 맞는 문서 추출 도구 선택",
+      "section": "OCR 1",
+      "summary": "PDF에서 글자를 복사한 뒤 화면에 보이는 글자와 맞는지 확인한다. 같은 파일이라도 본문은 텍스트로 추출하고 스캔한 부록에는 광학 문자 인식(OCR)을 적용할 수 있다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:extract"
+        },
+        {
+          "@id": "urn:sdnotes:recognize"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:odl"
+        },
+        {
+          "@id": "urn:sdnotes:tess"
+        },
+        {
+          "@id": "urn:sdnotes:cha"
+        },
+        {
+          "@id": "urn:sdnotes:eval"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/datalab-to/chandra"
+        },
+        {
+          "@id": "https://github.com/opendataloader-project/opendataloader-pdf"
+        },
+        {
+          "@id": "https://github.com/tesseract-ocr/tesseract"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:ocr"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:ocr",
+      "@type": "Check",
+      "procedure": "텍스트 본문과 스캔한 부록이 함께 있는 문서를 고른다. 전 페이지에 OCR을 적용한 결과와 필요한 페이지만 OCR로 처리한 결과를 원문과 대조한다.",
+      "expected": "페이지의 누락과 중복이 없어야 하고 추출한 각 값의 원문 위치를 확인할 수 있어야 한다. 핵심 필드의 정확도와 검수 시간, 문서 전체 처리 시간을 함께 비교해 방식을 정한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:exact"
+        },
+        {
+          "@id": "urn:sdnotes:cer"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:odl",
+      "@type": "Supplement",
+      "label": "OpenDataLoader PDF로 문서 구조와 좌표 추출",
+      "section": "OCR 2",
+      "summary": "문서의 제목과 문단, 표를 읽을 때는 Markdown을 쓰고 각 항목의 위치와 구조를 확인할 때는 JSON을 쓴다. OpenDataLoader PDF로 한 번에 두 형식을 출력할 수 있다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:extract"
+        },
+        {
+          "@id": "urn:sdnotes:batch"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:ocr"
+        },
+        {
+          "@id": "urn:sdnotes:tess"
+        },
+        {
+          "@id": "urn:sdnotes:eval"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/opendataloader-project/opendataloader-pdf/blob/3b64084804dd111275d4acc94f3f44b0daad983a/README.md"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:odl"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:odl",
+      "@type": "Check",
+      "procedure": "두 단으로 편집한 문서와 병합 셀이 있는 표를 로컬 모드와 하이브리드 모드에서 각각 추출한다. 실제 사용한 처리 방식과 설정을 기록하고 JSON의 좌표를 원문 위에 표시해 비교한다.",
+      "expected": "왼쪽 단의 문장에 오른쪽 단이 섞이지 않고 표의 머리글이 올바른 셀과 대응해야 한다. 제목과 표의 좌표가 실제 페이지에서 해당 영역을 가리키는지도 확인한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:persec"
+        },
+        {
+          "@id": "urn:sdnotes:exact"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:tess",
+      "@type": "Supplement",
+      "label": "Tesseract OCR로 한글과 영어 인식",
+      "section": "OCR 3",
+      "summary": "Tesseract는 이미지를 입력받아 글자를 인식한다. PDF는 먼저 페이지별 이미지로 변환한다. 결과는 텍스트 외에도 글자 위치가 있는 TSV, hOCR 또는 검색 가능한 PDF로 저장할 수 있다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:recognize"
+        },
+        {
+          "@id": "urn:sdnotes:extract"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:ocr"
+        },
+        {
+          "@id": "urn:sdnotes:odl"
+        },
+        {
+          "@id": "urn:sdnotes:eval"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/tesseract-ocr/tesseract/blob/f39a372d2cb4f4740a0f5204b8f000e8c13fcbb2/README.md"
+        },
+        {
+          "@id": "https://tesseract-ocr.github.io/tessdoc/InputFormats.html"
+        },
+        {
+          "@id": "https://github.com/tesseract-ocr/tessdata/blob/main/kor.traineddata"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:tess"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:tess",
+      "@type": "Check",
+      "procedure": "같은 페이지의 원본, 기울기만 보정한 이미지, 여백만 조정한 이미지를 같은 언어 설정으로 처리한다. 한글과 영어가 붙은 단어, 소수점, 마이너스 기호를 따로 대조한다.",
+      "expected": "전체 문자 오류율과 금액·식별자처럼 한 글자만 바뀌어도 의미가 달라지는 항목의 정확 일치율을 함께 확인한다. 표의 글자를 올바르게 읽어도 행과 열이 맞는지는 별도로 검증한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:cer"
+        },
+        {
+          "@id": "urn:sdnotes:exact"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:cha",
+      "@type": "Supplement",
+      "label": "Chandra OCR로 표와 필기 추출",
+      "section": "OCR 4",
+      "summary": "Chandra는 이미지와 PDF에서 표, 서식, 필기를 인식하고 문서 구조를 HTML, Markdown, JSON 등으로 출력한다. 표를 검수할 때는 원문에 없던 값이 빈칸에 들어갔는지도 확인한다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:recognize"
+        },
+        {
+          "@id": "urn:sdnotes:extract"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:ocr"
+        },
+        {
+          "@id": "urn:sdnotes:odl"
+        },
+        {
+          "@id": "urn:sdnotes:eval"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/datalab-to/chandra/blob/bc48c3de050e8d9926eeb0e6822f5c6c4ab7a9df/README.md"
+        },
+        {
+          "@id": "https://github.com/datalab-to/chandra/blob/bc48c3de050e8d9926eeb0e6822f5c6c4ab7a9df/MODEL_LICENSE"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:cha"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:cha",
+      "@type": "Check",
+      "procedure": "같은 서식에서 병합 셀, 손으로 쓴 숫자, 단위, 비어 있는 칸의 정답과 위치를 표시한다. 같은 페이지를 처리해 원본과 추출 결과를 셀별로 대조한다.",
+      "expected": "숫자와 단위가 같은 행의 올바른 열에 있어야 하고 원래 빈칸은 비어 있어야 한다. 누락, 잘못 추가한 값, 행이나 열의 위치 오류를 구분해 집계한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:exact"
+        },
+        {
+          "@id": "urn:sdnotes:p99"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:eval",
+      "@type": "Supplement",
+      "label": "같은 문서로 추출 정확도와 처리 비용 비교",
+      "section": "OCR 5",
+      "summary": "세 도구의 결과를 비교하려면 문서별 정답과 채점 규칙을 먼저 정한다. 예를 들어 한글 본문, 한영 혼합 스캔, 다단 편집, 표와 서식, 손글씨에서 각각 10페이지씩 골라 총 50페이지로 평가할 수 있다.",
+      "covers": [
+        {
+          "@id": "urn:sdnotes:evaluate"
+        },
+        {
+          "@id": "urn:sdnotes:recognize"
+        },
+        {
+          "@id": "urn:sdnotes:extract"
+        }
+      ],
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:ocr"
+        },
+        {
+          "@id": "urn:sdnotes:02"
+        },
+        {
+          "@id": "urn:sdnotes:20"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/datalab-to/chandra"
+        },
+        {
+          "@id": "https://github.com/opendataloader-project/opendataloader-pdf"
+        },
+        {
+          "@id": "https://github.com/tesseract-ocr/tesseract"
+        }
+      ],
+      "verifiedBy": {
+        "@id": "urn:sdnotes:check:eval"
+      }
+    },
+    {
+      "@id": "urn:sdnotes:check:eval",
+      "@type": "Check",
+      "procedure": "문서 유형별로 각 도구의 지원 범위를 표시하고 동일한 정답으로 채점한다. 일부 페이지가 시간 초과로 누락된 경우에도 핵심 필드와 표의 정답 수를 줄이지 않는다.",
+      "expected": "핵심 필드와 표 복원 정확도가 미리 정한 최소 기준을 충족하는 방법 중에서 처리 비용과 검수 시간을 비교한다. 50페이지는 평가 설계 예시이므로 실제 문서의 유형과 비중에 맞춰 표본을 조정한다.",
+      "observes": [
+        {
+          "@id": "urn:sdnotes:cer"
+        },
+        {
+          "@id": "urn:sdnotes:exact"
+        },
+        {
+          "@id": "urn:sdnotes:persec"
+        },
+        {
+          "@id": "urn:sdnotes:p95"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:case:pay",
+      "@type": "Exercise",
+      "label": "결제 응답 유실",
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:10"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        },
+        {
+          "@id": "urn:sdnotes:26"
+        },
+        {
+          "@id": "urn:sdnotes:27"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/docs/ko/cases.md#pay"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:case:notify",
+      "@type": "Exercise",
+      "label": "알림 누락",
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:10"
+        },
+        {
+          "@id": "urn:sdnotes:19"
+        },
+        {
+          "@id": "urn:sdnotes:20"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/docs/ko/cases.md#notify"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:case:booking",
+      "@type": "Exercise",
+      "label": "연박 예약 충돌",
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:22"
+        },
+        {
+          "@id": "urn:sdnotes:26"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/docs/ko/cases.md#booking"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sdnotes:case:pdf",
+      "@type": "Exercise",
+      "label": "PDF 변환 지연",
+      "seeAlso": [
+        {
+          "@id": "urn:sdnotes:ocr"
+        },
+        {
+          "@id": "urn:sdnotes:tess"
+        },
+        {
+          "@id": "urn:sdnotes:cha"
+        },
+        {
+          "@id": "urn:sdnotes:odl"
+        },
+        {
+          "@id": "urn:sdnotes:eval"
+        },
+        {
+          "@id": "urn:sdnotes:p4"
+        }
+      ],
+      "sources": [
+        {
+          "@id": "https://github.com/hyungkishin/system-design-notes/blob/main/docs/ko/cases.md#pdf"
+        }
+      ]
+    }
+  ]
+}
