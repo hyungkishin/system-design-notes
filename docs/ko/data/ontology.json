@@ -1,0 +1,1891 @@
+{
+  "concepts": [
+    {
+      "id": "scale",
+      "term": "수평 확장",
+      "en": "Horizontal scaling",
+      "aliases": [
+        "스케일 아웃",
+        "scale out"
+      ],
+      "definition": "서버를 추가해 요청이나 데이터를 분담한다.",
+      "caution": "모든 서버에서 같은 DB 행을 잠그면 서버 수를 늘려도 그 행의 갱신 속도는 늘지 않는다.",
+      "keywords": []
+    },
+    {
+      "id": "balance",
+      "term": "부하 분산",
+      "en": "Load balancing",
+      "aliases": [
+        "로드 밸런싱",
+        "LB"
+      ],
+      "definition": "정상적으로 처리할 수 있는 서버에 연결 또는 요청을 나눠 보낸다.",
+      "caution": "연결 수가 같아도 요청당 처리 시간이나 전송량이 다르면 부하가 한쪽에 몰린다.",
+      "keywords": [
+        "로드 밸런서"
+      ]
+    },
+    {
+      "id": "failover",
+      "term": "장애 조치",
+      "en": "Failover",
+      "aliases": [
+        "페일오버",
+        "장애 전환"
+      ],
+      "definition": "장애를 감지한 뒤 다른 노드나 영역에서 요청 처리를 이어 간다.",
+      "caution": "대기 장비가 있어도 전환에 시간이 걸린다. 기존 연결과 처리 중인 요청의 복구 여부도 따로 확인한다.",
+      "keywords": [
+        "이중화"
+      ]
+    },
+    {
+      "id": "capacity",
+      "term": "용량 산정",
+      "en": "Capacity planning",
+      "aliases": [
+        "규모 추정"
+      ],
+      "definition": "요청량과 건당 비용으로 필요한 CPU, 메모리, 대역폭, 저장 공간을 추정한다.",
+      "caution": "평균치만으로 증설 시점을 정하면 특정 시간대와 장애 복구 중의 부하를 놓친다.",
+      "keywords": [
+        "처리 용량"
+      ]
+    },
+    {
+      "id": "latency",
+      "term": "응답 지연",
+      "en": "Latency",
+      "aliases": [
+        "응답 시간",
+        "지연 시간"
+      ],
+      "definition": "요청을 시작한 시점부터 지정한 결과를 받기까지 걸린 시간이다.",
+      "caution": "외부 API가 요청을 접수할 때까지의 시간과 사용자에게 결과가 도달할 때까지의 시간은 다르다.",
+      "keywords": []
+    },
+    {
+      "id": "slo",
+      "term": "서비스 수준 목표",
+      "en": "Service level objective",
+      "aliases": [
+        "서비스 목표",
+        "SLO"
+      ],
+      "definition": "사용자가 기대하는 성공률이나 응답 시간을 일정 기간에 걸쳐 얼마나 자주 충족해야 하는지 정한다.",
+      "caution": "요청 실패나 시간 초과를 집계에서 빼면 실제보다 좋아 보인다. 대상 요청과 제외 사유를 먼저 합의한다.",
+      "keywords": []
+    },
+    {
+      "id": "batch",
+      "term": "일괄 처리",
+      "en": "Batching",
+      "aliases": [
+        "배치 처리",
+        "묶음 처리"
+      ],
+      "definition": "여러 작업을 모아 호출이나 저장에 드는 고정 비용을 나눠 부담한다.",
+      "caution": "묶음이 커질수록 첫 작업의 대기 시간이 길어진다. 파이프라이닝은 요청별 응답을 기다리지 않는 전송 기법이며 일괄 명령과 실행 단위가 다르다.",
+      "keywords": []
+    },
+    {
+      "id": "limit",
+      "term": "처리율 제한",
+      "en": "Rate limiting",
+      "aliases": [
+        "요청 제한",
+        "속도 제한"
+      ],
+      "definition": "사용자나 서비스별로 일정 시간에 허용할 요청 수 또는 평균 유입률을 정한다.",
+      "caution": "토큰 버킷으로 순간 요청을 허용하면 임의의 1초 동안 통과한 수가 초당 충전량보다 많을 수 있다.",
+      "keywords": [
+        "rate limiter"
+      ]
+    },
+    {
+      "id": "retry",
+      "term": "재시도",
+      "en": "Retry",
+      "aliases": [],
+      "definition": "일시적 오류에 대해 시간과 횟수를 제한해 요청을 다시 보낸다.",
+      "caution": "응답을 받지 못해도 서버에서 작업을 끝냈을 수 있다. 같은 작업을 여러 번 처리해도 되는지부터 확인한다.",
+      "keywords": [
+        "재전송"
+      ]
+    },
+    {
+      "id": "cache",
+      "term": "캐시",
+      "en": "Cache",
+      "aliases": [
+        "캐싱"
+      ],
+      "definition": "자주 조회하는 데이터나 계산 결과의 사본을 가까운 곳에 두고 재사용한다.",
+      "caution": "변경 사실을 알려도 늦게 끝난 조회가 과거 값을 다시 저장할 수 있다. 갱신할 때 버전을 비교하는 방법이 있다.",
+      "keywords": [
+        "캐시 무효화"
+      ]
+    },
+    {
+      "id": "ttl",
+      "term": "만료 시간",
+      "en": "Time to live",
+      "aliases": [
+        "유효 시간",
+        "TTL"
+      ],
+      "definition": "저장한 값이나 기록을 언제부터 유효하지 않은 것으로 취급할지 정한다.",
+      "caution": "만료 후 원본이 최신이라는 보장은 없다. 저장소가 공간을 바로 회수하는 시점과도 다를 수 있다.",
+      "keywords": [
+        "만료"
+      ]
+    },
+    {
+      "id": "shard",
+      "term": "샤딩",
+      "en": "Sharding",
+      "aliases": [
+        "수평 분할"
+      ],
+      "definition": "키나 범위를 기준으로 데이터를 나눠 여러 저장소에 분산한다.",
+      "caution": "자주 함께 갱신하는 데이터를 나누면 샤드 간 트랜잭션이나 보상 처리가 필요하다.",
+      "keywords": [
+        "샤드"
+      ]
+    },
+    {
+      "id": "ring",
+      "term": "안정 해시",
+      "en": "Consistent hashing",
+      "aliases": [
+        "일관 해싱",
+        "일관된 해싱"
+      ],
+      "definition": "노드와 키를 같은 해시 공간에 배치해 노드 구성이 바뀔 때 재배치할 범위를 줄인다.",
+      "caution": "노드별 키 개수가 비슷해도 인기 키 하나에 요청이 집중될 수 있다.",
+      "keywords": [
+        "해시 링"
+      ]
+    },
+    {
+      "id": "replica",
+      "term": "복제",
+      "en": "Replication",
+      "aliases": [],
+      "definition": "같은 데이터를 여러 노드에 저장해 장애에 대비하거나 읽기를 분산한다.",
+      "caution": "비동기 복제에서 쓰기 직후 복제본을 읽으면 이전 값이 보일 수 있다.",
+      "keywords": [
+        "레플리카",
+        "복제본"
+      ]
+    },
+    {
+      "id": "quorum",
+      "term": "정족수",
+      "en": "Quorum",
+      "aliases": [
+        "쿼럼"
+      ],
+      "definition": "읽기나 쓰기 성공에 필요한 복제본 응답 수다. 고정된 N개 중 읽기 R개와 쓰기 W개를 고르면 R + W > N일 때 두 집합이 겹친다.",
+      "caution": "교집합만으로 동시 쓰기 순서나 실패한 쓰기의 처리 방식까지 정해지지는 않는다.",
+      "keywords": [
+        "읽기 정족수",
+        "쓰기 정족수"
+      ]
+    },
+    {
+      "id": "linear",
+      "term": "선형 일관성",
+      "en": "Linearizability",
+      "aliases": [
+        "선형화 가능성",
+        "선형성"
+      ],
+      "definition": "각 연산이 호출과 응답 사이의 어느 한 순간에 실행된 것처럼 관찰된다. 앞선 연산이 끝난 뒤 시작한 연산은 그 순서를 지켜야 한다.",
+      "caution": "키 하나에서 이 성질을 보장해도 여러 키의 갱신이 한꺼번에 반영된다는 뜻은 아니다.",
+      "keywords": []
+    },
+    {
+      "id": "version",
+      "term": "버전 관리",
+      "en": "Versioning",
+      "aliases": [],
+      "definition": "읽은 상태를 버전으로 식별하고 갱신하거나 복원할 때 원하는 버전과 대조한다.",
+      "caution": "버전을 읽고 나중에 무조건 덮어쓰면 경쟁 상태가 남는다. 비교와 변경을 한 번에 처리한다.",
+      "keywords": [
+        "버전 번호",
+        "버전 검사"
+      ]
+    },
+    {
+      "id": "identity",
+      "term": "고유 식별자",
+      "en": "Unique identifier",
+      "aliases": [
+        "유일 ID",
+        "고유 ID"
+      ],
+      "definition": "서로 다른 대상을 구분하기 위해 일정 범위 안에서 중복되지 않는 값을 부여한다.",
+      "caution": "새로 발급한 요청 ID만으로 두 요청이 같은 주문의 재시도인지 알 수 없다.",
+      "keywords": [
+        "UUID",
+        "Snowflake"
+      ]
+    },
+    {
+      "id": "idem",
+      "term": "멱등성",
+      "en": "Idempotency",
+      "aliases": [
+        "멱등 처리"
+      ],
+      "definition": "같은 작업을 여러 번 처리해도 업무상 결과가 한 번 처리했을 때와 같은 성질이다.",
+      "caution": "키와 요청 내용의 대응, 보관 기간, 동시 요청 처리 방식을 정한다. 외부 발송이나 결제에도 같은 보장이 필요하다.",
+      "keywords": [
+        "멱등 키",
+        "idempotency key",
+        "멱등성 키"
+      ]
+    },
+    {
+      "id": "atomic",
+      "term": "원자성",
+      "en": "Atomicity",
+      "aliases": [
+        "원자적 처리",
+        "원자적 갱신"
+      ],
+      "definition": "하나의 작업 단위에서 변경을 전부 반영하거나 전부 취소한다.",
+      "caution": "DB 트랜잭션에 외부 결제 API의 결과까지 자동으로 포함되지는 않는다.",
+      "keywords": []
+    },
+    {
+      "id": "outbox",
+      "term": "트랜잭셔널 아웃박스",
+      "en": "Transactional outbox",
+      "aliases": [
+        "아웃박스"
+      ],
+      "definition": "업무 데이터와 발행할 이벤트를 같은 트랜잭션으로 저장하고 별도 작업에서 이벤트를 전송한다.",
+      "caution": "전송 후 완료 기록을 남기기 전에 중단되면 다시 발행할 수 있다. 소비 쪽에서 중복 반영을 막아야 한다.",
+      "keywords": [
+        "이벤트 발행 보장"
+      ]
+    },
+    {
+      "id": "queue",
+      "term": "메시지 큐",
+      "en": "Message queue",
+      "aliases": [
+        "메시지 대기열",
+        "MQ"
+      ],
+      "definition": "생산자가 등록한 메시지를 소비자가 처리할 때까지 저장한다. 두 작업의 처리 속도가 다르면 대기 중인 메시지 수가 달라진다.",
+      "caution": "유입량이 처리량보다 크면 대기 시간이 늘어난다. 큐가 비어 있어도 최종 처리가 성공했다는 보장은 없다.",
+      "keywords": [
+        "메시징",
+        "비동기 처리",
+        "작업 큐"
+      ]
+    },
+    {
+      "id": "offset",
+      "term": "오프셋",
+      "en": "Offset",
+      "aliases": [
+        "처리 위치"
+      ],
+      "definition": "순서가 있는 로그나 목록에서 어디까지 처리했는지 나타낸다. Kafka의 커밋 오프셋은 일반적으로 다음에 읽을 위치다.",
+      "caution": "외부 저장소 반영 전 위치를 확정하면 누락될 수 있고 반영 뒤에 확정하면 중복될 수 있다.",
+      "keywords": [
+        "커서",
+        "체크포인트"
+      ]
+    },
+    {
+      "id": "order",
+      "term": "순서 보장",
+      "en": "Ordering",
+      "aliases": [],
+      "definition": "서로 영향을 주는 이벤트에 대해 어떤 범위에서 어떤 기준으로 먼저 처리할지 정한다.",
+      "caution": "파티션마다 순서가 있어도 서로 다른 파티션의 전체 순서는 정해지지 않는다.",
+      "keywords": [
+        "파티션 순서",
+        "시퀀서",
+        "순번"
+      ]
+    },
+    {
+      "id": "durable",
+      "term": "내구성",
+      "en": "Durability",
+      "aliases": [
+        "영속성"
+      ],
+      "definition": "성공으로 응답한 변경이 합의한 장애 범위 안에서 복구 후에도 남아 있는 성질이다.",
+      "caution": "프로세스 중단, 전원 차단, 저장 장치 손실은 복구 조건이 다르다. 어느 단계에서 응답했는지 확인한다.",
+      "keywords": [
+        "WAL",
+        "fsync"
+      ]
+    },
+    {
+      "id": "ledger",
+      "term": "원장",
+      "en": "Ledger",
+      "aliases": [],
+      "definition": "거래별로 어떤 계정에 얼마를 기록했는지 보존한다. 복식부기에서는 거래별 차변과 대변의 합이 일치한다.",
+      "caution": "중복 거래도 차변과 대변이 맞을 수 있다. 거래 식별자와 외부 기록을 함께 확인한다.",
+      "keywords": [
+        "복식부기",
+        "분개"
+      ]
+    },
+    {
+      "id": "reconcile",
+      "term": "대사",
+      "en": "Reconciliation",
+      "aliases": [
+        "정산 대사",
+        "대조",
+        "정합성 대사"
+      ],
+      "definition": "기준 시점과 식별자를 맞춰 서로 다른 기록의 누락, 중복, 금액 차이를 찾는다.",
+      "caution": "집계 합계가 같아도 개별 오류가 상쇄될 수 있다. 거래 단위의 차이와 조치 기록을 보존한다.",
+      "keywords": []
+    },
+    {
+      "id": "fanout",
+      "term": "팬아웃",
+      "en": "Fan-out",
+      "aliases": [
+        "다수에게 전달"
+      ],
+      "definition": "하나의 변경을 여러 수신자에게 전달하거나 수신자별 목록에 반영한다.",
+      "caution": "수신자가 많은 계정은 쓰기 작업만으로도 큐를 오래 점유할 수 있다.",
+      "keywords": [
+        "동보 전송"
+      ]
+    },
+    {
+      "id": "indexing",
+      "term": "색인",
+      "en": "Index",
+      "aliases": [
+        "인덱스"
+      ],
+      "definition": "원본을 모두 읽지 않고도 검색 조건에 맞는 후보를 찾도록 별도 구조를 만든다.",
+      "caution": "검색 속도는 빨라지지만 저장 공간과 갱신 비용이 늘어난다. 비동기 색인은 원본보다 늦게 갱신될 수 있다.",
+      "keywords": [
+        "역색인",
+        "Trie",
+        "트라이"
+      ]
+    },
+    {
+      "id": "geo",
+      "term": "공간 색인",
+      "en": "Spatial index",
+      "aliases": [
+        "지리 색인"
+      ],
+      "definition": "좌표를 격자나 영역 단위로 묶어 위치 검색의 후보를 좁힌다.",
+      "caution": "같은 셀의 대상만 검색하면 경계 밖의 가까운 대상을 놓친다. 거리나 영역의 실제 조건도 검사한다.",
+      "keywords": [
+        "지오해시",
+        "Geohash",
+        "쿼드트리"
+      ]
+    },
+    {
+      "id": "rank",
+      "term": "상위 K개 조회",
+      "en": "Top K",
+      "aliases": [
+        "상위 K",
+        "상위 k개",
+        "Top-K"
+      ],
+      "definition": "정렬 기준을 정하고 순위가 높은 K개만 구한다.",
+      "caution": "샤드마다 상위 K개를 뽑아 합칠 때는 대상별 점수가 확정되어 있어야 한다. 동점 처리 기준도 같아야 한다.",
+      "keywords": []
+    },
+    {
+      "id": "chunk",
+      "term": "데이터 분할",
+      "en": "Chunking",
+      "aliases": [
+        "블록 분할"
+      ],
+      "definition": "큰 파일을 작은 단위로 나눠 개별 전송, 검증, 재전송이 가능하게 한다.",
+      "caution": "작게 나눌수록 메타데이터와 요청 수가 늘어난다. 전송 단위와 처리 단위를 별도로 조절한다.",
+      "keywords": [
+        "청크",
+        "멀티파트 업로드"
+      ]
+    },
+    {
+      "id": "cdn",
+      "term": "콘텐츠 전송 네트워크",
+      "en": "Content delivery network",
+      "aliases": [
+        "CDN"
+      ],
+      "definition": "접속자와 가까운 서버에 콘텐츠 사본을 두고 같은 요청에 재사용한다.",
+      "caution": "오래 캐시한 파일의 교체·삭제와 캐시에 없는 파일을 원본에서 가져오는 비용을 고려한다.",
+      "keywords": [
+        "에지 캐시"
+      ]
+    },
+    {
+      "id": "window",
+      "term": "시간 구간 집계",
+      "en": "Windowing",
+      "aliases": [
+        "윈도우",
+        "윈도우 집계"
+      ],
+      "definition": "시간 범위를 정해 사건 수나 통계를 계산한다. 발생 시각과 처리 시각 중 기준을 명시한다.",
+      "caution": "경계를 포함하는 쪽과 늦게 들어온 사건을 어떻게 반영할지에 따라 결과가 달라진다.",
+      "keywords": [
+        "이동 구간"
+      ]
+    },
+    {
+      "id": "signal",
+      "term": "관측 가능성",
+      "en": "Observability",
+      "aliases": [
+        "관측성"
+      ],
+      "definition": "지표, 로그, 추적 기록을 이용해 처리 상태와 장애가 발생한 단계를 확인할 수 있는 정도다.",
+      "caution": "총 오류율만 보거나 성공 건만 집계하면 일부 고객에게 집중된 실패나 처리 누락을 찾기 어렵다.",
+      "keywords": [
+        "모니터링",
+        "분산 추적"
+      ]
+    },
+    {
+      "id": "contention",
+      "term": "경합",
+      "en": "Contention",
+      "aliases": [],
+      "definition": "여러 실행 주체가 같은 자원을 동시에 사용하려고 할 때 대기나 조정 비용이 발생한다.",
+      "caution": "서로 다른 변수에 쓰더라도 같은 캐시 라인에 있으면 코어 간 데이터 전송 비용이 커질 수 있다.",
+      "keywords": [
+        "락 경합",
+        "잠금 경합"
+      ]
+    },
+    {
+      "id": "extract",
+      "term": "문서 구조 추출",
+      "en": "Document parsing",
+      "aliases": [
+        "문서 파싱"
+      ],
+      "definition": "문서에서 제목, 문단, 표, 좌표, 읽기 순서 등을 구분해 저장한다.",
+      "caution": "문자를 정확히 인식했어도 표의 행이나 열을 잘못 연결하면 다른 값으로 해석된다.",
+      "keywords": [
+        "PDF 추출",
+        "레이아웃 분석"
+      ]
+    },
+    {
+      "id": "recognize",
+      "term": "광학 문자 인식",
+      "en": "Optical character recognition",
+      "aliases": [
+        "OCR",
+        "문자 인식"
+      ],
+      "definition": "이미지에서 문자와 위치를 인식한다. 스캔 문서나 글자 정보가 깨진 페이지에 사용한다.",
+      "caution": "이미 정확한 텍스트가 있는 페이지를 다시 인식하면 숫자나 기호가 바뀔 수 있다.",
+      "keywords": [
+        "OCR 엔진"
+      ]
+    },
+    {
+      "id": "evaluate",
+      "term": "회귀 평가",
+      "en": "Regression evaluation",
+      "aliases": [
+        "회귀 테스트"
+      ],
+      "definition": "입력과 기대 결과를 고정하고 변경 전후에 같은 조건으로 평가한다.",
+      "caution": "평균 점수의 개선이 특정 문서 유형의 품질 저하를 숨길 수 있다. 실패한 입력도 집계한다.",
+      "keywords": [
+        "정답셋",
+        "평가 세트"
+      ]
+    },
+    {
+      "id": "watermark",
+      "term": "워터마크",
+      "en": "Watermark",
+      "aliases": [],
+      "definition": "이벤트 발생 시각을 기준으로 어느 시점까지의 데이터가 대체로 도착했다고 보는지 나타내는 값이다.",
+      "caution": "워터마크가 지나도 늦게 도착한 이벤트가 있을 수 있다. 집계 상태를 더 유지할 기간과 결과 수정 방법을 따로 정한다.",
+      "keywords": [
+        "이벤트 시간 진행도"
+      ]
+    },
+    {
+      "id": "pipelining",
+      "term": "파이프라이닝",
+      "en": "Pipelining",
+      "aliases": [],
+      "definition": "앞선 요청의 응답이 오기 전에 다음 명령을 보내 연속된 왕복 대기 시간을 줄인다.",
+      "caution": "뒤 명령이 앞 명령의 결과에 의존하면 그대로 적용하기 어렵다. 여러 명령의 원자성도 보장하지 않는다.",
+      "keywords": [
+        "파이프라인 처리"
+      ]
+    },
+    {
+      "id": "locality",
+      "term": "참조 지역성",
+      "en": "Locality of reference",
+      "aliases": [
+        "메모리 지역성"
+      ],
+      "definition": "최근에 쓴 데이터나 인접 주소를 다시 참조하는 경향이다. CPU 캐시에 이미 있는 데이터라면 주 메모리 접근을 줄일 수 있다.",
+      "caution": "순차 접근과 무작위 접근은 캐시와 미리 읽기의 효과가 다르다. 처리량 측정만으로 한 번의 접근 시간을 추정하기 어렵다.",
+      "keywords": [
+        "공간 지역성",
+        "시간 지역성"
+      ]
+    },
+    {
+      "id": "block",
+      "term": "내용 기반 분할",
+      "en": "Content-defined chunking",
+      "aliases": [
+        "CDC",
+        "콘텐츠 정의 분할"
+      ],
+      "definition": "데이터 패턴으로 블록 경계를 정하면 앞부분에 내용을 삽입해도 뒷부분의 기존 블록을 재사용할 수 있다.",
+      "caution": "처음부터 끝까지 경계를 계산하는 비용과 목록 관리 비용이 든다. 끝에 추가하는 작업에는 고정 길이 분할이 유리할 수 있다. 여기서 CDC는 내용 기반 분할을 뜻한다. 데이터베이스의 변경 데이터 캡처(Change Data Capture)와 구분한다.",
+      "keywords": []
+    },
+    {
+      "id": "adaptive",
+      "term": "적응형 비트레이트 스트리밍",
+      "en": "Adaptive bitrate streaming",
+      "aliases": [
+        "ABR",
+        "적응형 스트리밍"
+      ],
+      "definition": "재생 버퍼와 전송 속도에 맞춰 다음 구간의 화질을 선택한다.",
+      "caution": "파일 업로드를 재개할 단위와 재생할 구간의 길이, 인코딩 작업 크기를 같게 정할 필요는 없다.",
+      "keywords": []
+    },
+    {
+      "id": "snapshot",
+      "term": "스냅샷",
+      "en": "Snapshot",
+      "aliases": [
+        "상태 스냅샷"
+      ],
+      "definition": "특정 시점의 상태와 그 상태에 반영된 마지막 처리 위치를 함께 보관한다.",
+      "caution": "스냅샷에 이미 포함된 이벤트를 다시 반영하면 결과가 달라진다. 재생할 첫 위치를 검증한다.",
+      "keywords": [
+        "체크포인트 저장"
+      ]
+    },
+    {
+      "id": "reserve",
+      "term": "재고·금액 선점",
+      "en": "Reservation",
+      "aliases": [
+        "임시 확보"
+      ],
+      "definition": "최종 확정 전까지 다른 요청에서 해당 수량이나 금액을 쓰지 못하게 임시로 확보한다.",
+      "caution": "기한 만료와 확정이 겹치면 하나만 반영되도록 현재 상태를 조건으로 갱신한다.",
+      "keywords": [
+        "가승인 전 재고 확보",
+        "금액 보류"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "id": "p99",
+      "term": "p99 응답 시간",
+      "definition": "관측 구간에 수집한 응답 시간의 99번째 백분위수다. 밀리초 단위로 기록한다.",
+      "caution": "서버별 p99의 평균은 전체 p99가 아니다. 공통 구간의 히스토그램을 합치고 시간 초과 건수도 확인한다."
+    },
+    {
+      "id": "qps",
+      "term": "초당 요청 수",
+      "definition": "관측 기간의 요청 수를 경과 시간(초)으로 나눈다. 피크는 같은 길이의 구간끼리 비교한다.",
+      "caution": "원 요청과 재시도, 허용과 거절 건수를 구분한다."
+    },
+    {
+      "id": "availability",
+      "term": "요청 성공률",
+      "definition": "정해진 시간 안에 정상 결과를 낸 요청 수를 전체 대상 요청 수로 나눈 비율이다.",
+      "caution": "오류 응답과 시간 초과를 포함하고 테스트 요청과 잘못된 입력의 처리 기준을 명시한다."
+    },
+    {
+      "id": "rto",
+      "term": "서비스 복구 시간",
+      "definition": "장애 발생부터 서비스가 정상 기준을 다시 충족할 때까지 걸린 시간이다.",
+      "caution": "장애 감지와 전환, 대기 작업 해소 시간을 구분한다. 복구 목표 시간인 RTO와 실측값을 대조한다."
+    },
+    {
+      "id": "skew",
+      "term": "부하 편차",
+      "definition": "같은 시간에 노드별로 처리한 요청 수의 최댓값을 평균으로 나눈다.",
+      "caution": "전체 요청이 0이면 계산하지 않는다. 처리 비용이 다른 요청이라면 CPU 시간과 바이트도 비교한다."
+    },
+    {
+      "id": "fresh",
+      "term": "최신 상태 반영 시간",
+      "definition": "변경을 확정한 시점부터 지정한 조회 경로에서 그 버전 이상을 확인할 때까지 걸린 시간이다.",
+      "caution": "아직 보이지 않는 건을 빼면 지연이 과소평가된다. 미반영 건수를 따로 기록한다."
+    },
+    {
+      "id": "loss",
+      "term": "누락 건수",
+      "definition": "마감 시점까지 완료돼야 하는 고유 ID 집합에서 완료 기록에 있는 ID를 제외하고 센다.",
+      "caution": "취소·정책 제외·처리 중·상태 미확정을 구분한다. 집계 건수의 차이만 비교하면 중복으로 누락이 가려진다."
+    },
+    {
+      "id": "dup",
+      "term": "중복 반영 건수",
+      "definition": "업무 키별로 허용 횟수를 넘겨 실제 반영된 건수를 더한다.",
+      "caution": "재시도 횟수와 실제 반영 횟수를 구분한다. 여러 차례 허용된 부분 취소는 작업별로 비교한다."
+    },
+    {
+      "id": "lag",
+      "term": "가장 오래 대기한 작업의 대기 시간",
+      "definition": "처리 대상 중 아직 끝나지 않은 가장 오래된 작업이 접수된 뒤 경과한 시간이다.",
+      "caution": "예약 작업은 처리 가능 시각부터 잰다. 오프셋 차이로 구하는 소비 지연 건수와 단위가 다르다."
+    },
+    {
+      "id": "bytes",
+      "term": "전송량",
+      "definition": "한 작업을 마칠 때까지 재전송을 포함해 실제로 보낸 바이트 수를 합산한다.",
+      "caution": "원본 크기, 압축 후 크기, 청구 대상 전송량을 구분한다."
+    },
+    {
+      "id": "ismatch",
+      "term": "불일치 건수",
+      "definition": "같은 기준 시점에 정답이나 기준 기록과 비교해 결과가 다르거나 빠진 항목 수다.",
+      "caution": "금액은 통화별로 비교한다. 합계가 같아도 ID별 결과가 다를 수 있다."
+    },
+    {
+      "id": "recall",
+      "term": "재현율",
+      "definition": "정답 집합에서 실제로 찾은 항목의 비율이다.",
+      "caution": "정답이 없는 질의는 별도로 분류한다. 잘못 포함한 결과를 보려면 정밀도도 확인한다."
+    },
+    {
+      "id": "persec",
+      "term": "처리량",
+      "definition": "같은 조건에서 최종 완료한 작업 수를 경과 시간(초)으로 나눈다.",
+      "caution": "요청 접수와 처리 완료를 구분하고 병렬도, 자원 사용량, 오류율을 함께 기록한다."
+    },
+    {
+      "id": "cer",
+      "term": "문자 오류율",
+      "definition": "문자를 삽입·삭제·치환한 최소 횟수를 정답 문자 수로 나눈다.",
+      "caution": "정규화와 공백 처리 기준을 고정한다. 정답이 빈 문자열이면 별도 평가하고 삽입이 많으면 100%를 넘을 수 있다."
+    },
+    {
+      "id": "exact",
+      "term": "필드 일치율",
+      "definition": "정답 필드 중 위치와 값이 모두 맞은 필드의 비율이다.",
+      "caution": "누락한 필드와 잘못 추가한 필드를 따로 기록하고 금액·날짜·식별자는 항목별로 확인한다."
+    },
+    {
+      "id": "wait",
+      "term": "잠금 대기 시간",
+      "definition": "자원을 요청한 뒤 잠금을 획득할 때까지의 시간이다.",
+      "caution": "중단되거나 시간 초과된 트랜잭션과 잠금을 실제 보유한 시간을 구분한다."
+    },
+    {
+      "id": "hit",
+      "term": "캐시 적중률",
+      "definition": "캐시 조회 중 요청한 데이터를 캐시에서 반환한 비율이다.",
+      "caution": "만료되거나 잘못된 값을 반환했는지 별도로 확인한다. 요청 수 기준과 전송량 기준의 비율이 다르다."
+    },
+    {
+      "id": "latency-start",
+      "term": "첫 프레임 재생 시간",
+      "definition": "재생을 요청하고 첫 프레임이 표시되기까지의 시간이다.",
+      "caution": "재생을 시작하지 못한 요청 수와 재생 중 버퍼링 시간도 따로 기록한다."
+    },
+    {
+      "id": "unknown",
+      "term": "미확정 거래 수",
+      "definition": "응답 대기 기한이 지나도 최종 성공 또는 실패 여부를 확인하지 못한 거래 수다.",
+      "caution": "실패로 일괄 처리하지 않는다. 미확정 상태로 남은 기간과 외부 조회 결과를 함께 확인한다."
+    },
+    {
+      "id": "series",
+      "term": "활성 시계열 수",
+      "definition": "관측 구간에 표본이 있는 지표 이름과 라벨 조합의 개수다.",
+      "caution": "개별 요청 ID처럼 서로 다른 값이 많은 라벨은 시계열 수를 급격히 늘린다."
+    },
+    {
+      "id": "access",
+      "term": "메모리 접근 시간",
+      "definition": "앞선 읽기 결과가 있어야 다음 주소를 알 수 있는 실험에서 총 소요 시간을 접근 횟수로 나눈다.",
+      "caution": "배열 크기, 접근 순서, 측정 반복 수와 장비를 기록한다. 순차 접근 평균과 직접 비교하기 어렵다."
+    },
+    {
+      "id": "p95",
+      "term": "p95 처리 시간",
+      "definition": "처리 시간 분포의 95번째 백분위수다. 문서 변환은 페이지별 소요 시간을 기준으로 비교한다.",
+      "caution": "표본 수와 시간 초과 비율을 함께 확인한다. 초기 모델 적재 시간과 반복 실행 시간을 구분한다."
+    },
+    {
+      "id": "tail",
+      "term": "p99.99 처리 시간",
+      "definition": "처리 시간 분포의 99.99번째 백분위수다. 일부 주문에서만 발생하는 긴 지연을 살펴볼 때 사용한다.",
+      "caution": "표본이 만 건뿐이면 최상위 한두 건에 크게 좌우된다. 요청 수와 측정 구간을 함께 표시한다."
+    }
+  ],
+  "predicates": {
+    "enables": "적용 효과",
+    "supports": "지원 대상",
+    "requires": "전제 조건",
+    "checks": "검증 대상",
+    "reduces": "감소 효과",
+    "uses": "구현에 활용",
+    "increases": "필요 용량 증가",
+    "kind": "상위 개념",
+    "insufficient": "단독 보장 불가",
+    "affects": "증가 가능성"
+  },
+  "relations": [
+    {
+      "from": "balance",
+      "type": "enables",
+      "to": "scale",
+      "reason": "서버를 추가한 뒤 기존 서버에 몰린 요청을 새 서버로 분산해야 증설 효과를 볼 수 있다.",
+      "example": "01"
+    },
+    {
+      "from": "balance",
+      "type": "supports",
+      "to": "failover",
+      "reason": "비정상 대상에 새 요청을 보내지 않고 정상 대상으로 전환한다. 이미 연결된 요청은 별도 복구가 필요하다.",
+      "example": "lb"
+    },
+    {
+      "from": "failover",
+      "type": "requires",
+      "to": "capacity",
+      "reason": "한 영역에 장애가 생겨도 나머지 영역에 모든 요청을 처리할 여유가 있어야 한다.",
+      "example": "lb"
+    },
+    {
+      "from": "capacity",
+      "type": "supports",
+      "to": "slo",
+      "reason": "사용량이 가장 많은 구간에 목표 응답 시간을 지킬 수 있는지 부하 시험으로 확인한다.",
+      "example": "02"
+    },
+    {
+      "from": "signal",
+      "type": "checks",
+      "to": "slo",
+      "reason": "외부 요청의 성공 여부와 지연 분포를 모아 목표 달성 여부를 계산한다.",
+      "example": "20"
+    },
+    {
+      "from": "signal",
+      "type": "checks",
+      "to": "latency",
+      "reason": "요청별 추적 기록에서 대기 시간과 실제 처리 시간을 분리한다.",
+      "example": "p4"
+    },
+    {
+      "from": "batch",
+      "type": "reduces",
+      "to": "latency",
+      "reason": "독립적인 조회를 묶으면 차례로 응답을 기다리는 시간을 줄일 수 있다. 묶음을 채우는 대기 시간도 포함한다.",
+      "example": "p4"
+    },
+    {
+      "from": "limit",
+      "type": "reduces",
+      "to": "contention",
+      "reason": "같은 재고에 대한 요청을 줄이면 잠금 경합이 줄어들 수 있다. 재고가 음수가 되지 않도록 갱신 조건도 확인해야 한다.",
+      "example": "04"
+    },
+    {
+      "from": "limit",
+      "type": "uses",
+      "to": "window",
+      "reason": "고정 구간이나 이동 구간을 선택하면 같은 요청 기록이라도 허용 건수가 달라진다.",
+      "example": "rate"
+    },
+    {
+      "from": "limit",
+      "type": "uses",
+      "to": "atomic",
+      "reason": "여러 서버에서 같은 카운터를 사용할 때 한도 판정과 갱신 사이에 다른 요청이 끼어들지 않게 한다.",
+      "example": "rate"
+    },
+    {
+      "from": "retry",
+      "type": "requires",
+      "to": "idem",
+      "reason": "한 번만 반영해야 하는 요청을 응답 유실 후 재전송하려면 중복 반영을 막을 수 있어야 한다.",
+      "example": "26"
+    },
+    {
+      "from": "retry",
+      "type": "increases",
+      "to": "capacity",
+      "reason": "여러 계층에서 각각 재시도하면 실제 외부 호출이 늘어난다. 용량을 계산할 때 재시도 횟수를 포함한다.",
+      "example": "02"
+    },
+    {
+      "from": "cache",
+      "type": "reduces",
+      "to": "latency",
+      "reason": "가까운 캐시에서 값을 찾으면 원본 조회와 네트워크 왕복을 생략할 수 있다.",
+      "example": "01"
+    },
+    {
+      "from": "cache",
+      "type": "uses",
+      "to": "ttl",
+      "reason": "읽을 때마다 원본을 확인하기 어려우면 값을 재사용할 수 있는 기간을 정한다.",
+      "example": "17"
+    },
+    {
+      "from": "cache",
+      "type": "uses",
+      "to": "version",
+      "reason": "이전 버전의 조회 결과가 나중에 도착해도 최신 캐시를 덮어쓰지 않도록 버전을 검사한다.",
+      "example": "drive"
+    },
+    {
+      "from": "cdn",
+      "type": "uses",
+      "to": "cache",
+      "reason": "캐시 가능한 콘텐츠를 여러 지역에서 재사용한다. CDN에는 요청 경로 선택 등 다른 기능도 있다.",
+      "example": "14"
+    },
+    {
+      "from": "ring",
+      "type": "supports",
+      "to": "shard",
+      "reason": "키의 해시값으로 담당 노드를 정하면 증설할 때 일부 구간만 옮길 수 있다.",
+      "example": "05"
+    },
+    {
+      "from": "shard",
+      "type": "enables",
+      "to": "scale",
+      "reason": "키 범위별로 읽기와 쓰기를 분산한다. 한 키에 쏠린 부하는 분할 기준을 바꿔야 한다.",
+      "example": "05"
+    },
+    {
+      "from": "replica",
+      "type": "supports",
+      "to": "failover",
+      "reason": "주 서버와 대기 서버를 구분하는 구성에서는 정상 복제본을 주 서버로 전환할 수 있다. 전환 전 복제 지연을 확인하고 기존 주 서버의 쓰기를 차단한다.",
+      "example": "06"
+    },
+    {
+      "from": "quorum",
+      "type": "uses",
+      "to": "replica",
+      "reason": "복제본 가운데 응답을 기다릴 개수를 정한다. 고정된 복제 집합을 기준으로 읽기와 쓰기 집합이 겹치는지 계산한다.",
+      "example": "06"
+    },
+    {
+      "from": "quorum",
+      "type": "insufficient",
+      "to": "linear",
+      "reason": "읽기와 쓰기 집합이 겹쳐도 일부 노드에만 남은 쓰기나 동시 갱신을 처리하는 규칙이 더 필요하다.",
+      "example": "06"
+    },
+    {
+      "from": "version",
+      "type": "supports",
+      "to": "replica",
+      "reason": "서로 다른 복제본에서 읽은 값의 선후 관계를 비교하고 동시에 수정된 버전은 충돌로 처리할 수 있다.",
+      "example": "06"
+    },
+    {
+      "from": "identity",
+      "type": "insufficient",
+      "to": "order",
+      "reason": "각 서버가 발급한 ID가 고유해도 분산 환경에서 실제 처리 순서가 같다는 보장은 없다.",
+      "example": "07"
+    },
+    {
+      "from": "idem",
+      "type": "uses",
+      "to": "identity",
+      "reason": "작업을 식별하는 키를 처음 호출할 때 저장하고 같은 작업을 재시도할 때 재사용한다.",
+      "example": "26"
+    },
+    {
+      "from": "idem",
+      "type": "uses",
+      "to": "atomic",
+      "reason": "업무 키에 유일 제약을 두고 처리 이력과 업무 변경을 같은 트랜잭션에서 저장한다. 같은 키로 다시 들어온 작업은 중복 반영하지 않는다.",
+      "example": "19"
+    },
+    {
+      "from": "outbox",
+      "type": "requires",
+      "to": "atomic",
+      "reason": "업무 변경과 발행 기록을 함께 커밋해야 업무만 반영되고 발행할 정보가 사라지는 경우를 막을 수 있다.",
+      "example": "10"
+    },
+    {
+      "from": "outbox",
+      "type": "insufficient",
+      "to": "idem",
+      "reason": "발행 완료를 기록하기 직전에 중단되면 같은 이벤트를 두 번 보낼 수 있다.",
+      "example": "10"
+    },
+    {
+      "from": "outbox",
+      "type": "uses",
+      "to": "queue",
+      "reason": "저장된 발행 기록을 중계 프로세스가 읽어 메시지 큐로 보낸다.",
+      "example": "10"
+    },
+    {
+      "from": "queue",
+      "type": "uses",
+      "to": "offset",
+      "reason": "로그 기반 큐에서는 소비자 그룹별로 다음에 읽을 위치를 기록한다.",
+      "example": "19"
+    },
+    {
+      "from": "offset",
+      "type": "insufficient",
+      "to": "idem",
+      "reason": "DB에 반영한 뒤 처리 위치를 기록하기 전에 중단되면 같은 이벤트를 다시 읽게 된다.",
+      "example": "19"
+    },
+    {
+      "from": "queue",
+      "type": "supports",
+      "to": "order",
+      "reason": "같은 키를 같은 파티션에 배정한 뒤 순차 처리하면 그 범위 안에서 순서를 관리할 수 있다.",
+      "example": "19"
+    },
+    {
+      "from": "durable",
+      "type": "supports",
+      "to": "ledger",
+      "reason": "커밋한 분개가 장애 뒤에도 남아야 잔액을 재계산하고 거래 이력을 확인할 수 있다.",
+      "example": "27"
+    },
+    {
+      "from": "reconcile",
+      "type": "checks",
+      "to": "ledger",
+      "reason": "외부 거래 ID와 원장의 거래별 기록을 대조해 누락과 중복을 확인한다.",
+      "example": "26"
+    },
+    {
+      "from": "ledger",
+      "type": "insufficient",
+      "to": "idem",
+      "reason": "잘못된 분개를 두 번 기록해도 차변과 대변의 합계는 맞을 수 있다.",
+      "example": "27"
+    },
+    {
+      "from": "fanout",
+      "type": "uses",
+      "to": "queue",
+      "reason": "발행한 글을 수신자별 피드에 쓰는 작업을 큐로 분리하면 등록 요청을 먼저 마칠 수 있다.",
+      "example": "11"
+    },
+    {
+      "from": "fanout",
+      "type": "increases",
+      "to": "capacity",
+      "reason": "한 건을 전달할 대상이 많을수록 같은 시간 안에 마치는 데 필요한 쓰기 처리량이 커진다.",
+      "example": "11"
+    },
+    {
+      "from": "geo",
+      "type": "kind",
+      "to": "indexing",
+      "reason": "공간 색인은 좌표와 영역을 기준으로 후보를 찾는 색인의 한 종류다.",
+      "example": "16"
+    },
+    {
+      "from": "rank",
+      "type": "uses",
+      "to": "indexing",
+      "reason": "정렬 기준에 따라 색인을 구성하면 매 조회마다 모든 후보를 정렬하는 비용을 줄일 수 있다.",
+      "example": "25"
+    },
+    {
+      "from": "rank",
+      "type": "uses",
+      "to": "cache",
+      "reason": "접두어별 상위 후보를 미리 계산해 두면 입력할 때마다 전체 검색 기록을 조회하지 않아도 된다.",
+      "example": "13"
+    },
+    {
+      "from": "chunk",
+      "type": "supports",
+      "to": "retry",
+      "reason": "업로드가 중단되면 완료된 조각을 제외하고 실패한 부분만 다시 보낼 수 있다.",
+      "example": "14"
+    },
+    {
+      "from": "chunk",
+      "type": "uses",
+      "to": "version",
+      "reason": "파일 버전마다 순서가 정해진 블록 목록을 기록하면 과거 버전 복원에 이용할 수 있다.",
+      "example": "15"
+    },
+    {
+      "from": "window",
+      "type": "insufficient",
+      "to": "order",
+      "reason": "시간 구간별로 집계해도 이벤트가 발생 순서대로 도착하지는 않는다. 지연 도착을 얼마나 기다릴지, 이미 집계한 값을 언제 정정할지 따로 정한다.",
+      "example": "21"
+    },
+    {
+      "from": "contention",
+      "type": "affects",
+      "to": "latency",
+      "reason": "다른 트랜잭션이 같은 행의 잠금을 해제할 때까지 기다리면 그만큼 응답이 늦어진다.",
+      "example": "22"
+    },
+    {
+      "from": "recognize",
+      "type": "supports",
+      "to": "extract",
+      "reason": "문자 정보가 없는 이미지에서 글자와 위치를 얻어 문단과 표를 복원하는 데 쓴다.",
+      "example": "ocr"
+    },
+    {
+      "from": "evaluate",
+      "type": "checks",
+      "to": "recognize",
+      "reason": "같은 페이지와 정답을 두고 엔진 변경 전후의 문자 오류율과 필드 일치율을 비교한다.",
+      "example": "eval"
+    },
+    {
+      "from": "evaluate",
+      "type": "checks",
+      "to": "extract",
+      "reason": "문자가 같아도 병합 셀과 열이 바뀐 경우를 찾기 위해 값과 위치를 함께 대조한다.",
+      "example": "eval"
+    },
+    {
+      "from": "evaluate",
+      "type": "checks",
+      "to": "slo",
+      "reason": "실제와 비슷한 요청을 같은 조건으로 재생해 성능 목표가 유지되는지 확인한다.",
+      "example": "end"
+    },
+    {
+      "from": "watermark",
+      "type": "supports",
+      "to": "window",
+      "reason": "구간의 종료 시각과 워터마크를 비교해 중간 결과를 언제 낼지 정할 수 있다. 집계 대상의 발생 시간 범위는 그대로다.",
+      "example": "21"
+    },
+    {
+      "from": "pipelining",
+      "type": "reduces",
+      "to": "latency",
+      "reason": "여러 명령을 연속으로 보낼 때 앞선 응답을 기다리는 횟수를 줄인다.",
+      "example": "p4"
+    },
+    {
+      "from": "pipelining",
+      "type": "insufficient",
+      "to": "atomic",
+      "reason": "명령을 연달아 보내도 실행 중간에 다른 클라이언트의 명령이 들어올 수 있다.",
+      "example": "p4"
+    },
+    {
+      "from": "cache",
+      "type": "uses",
+      "to": "locality",
+      "reason": "인접한 데이터나 최근 데이터를 다시 읽을 때 같은 캐시 라인을 활용할 수 있다.",
+      "example": "p1"
+    },
+    {
+      "from": "block",
+      "type": "kind",
+      "to": "chunk",
+      "reason": "내용 기반 분할은 파일의 바이트 패턴에 따라 블록 경계를 정하는 방식이다. 앞부분을 편집해도 뒤쪽 블록은 그대로 재사용할 수 있다.",
+      "example": "drive"
+    },
+    {
+      "from": "adaptive",
+      "type": "uses",
+      "to": "chunk",
+      "reason": "구간별로 미리 만든 여러 화질 중 재생 환경에 맞는 버전을 요청한다.",
+      "example": "video"
+    },
+    {
+      "from": "snapshot",
+      "type": "uses",
+      "to": "offset",
+      "reason": "마지막으로 반영한 로그 위치를 저장해야 복구 시 다음 항목부터 재생할 수 있다.",
+      "example": "28"
+    },
+    {
+      "from": "reserve",
+      "type": "requires",
+      "to": "atomic",
+      "reason": "여러 요청이 남은 한 개를 동시에 확보하지 못하도록 수량 확인과 차감을 함께 처리한다.",
+      "example": "22"
+    },
+    {
+      "from": "reserve",
+      "type": "uses",
+      "to": "ttl",
+      "reason": "임시 확보 기한이 끝난 뒤에는 같은 예약을 뒤늦게 확정할 수 없도록 최종 승인 시점에 검사한다.",
+      "example": "22"
+    }
+  ],
+  "bindings": {
+    "10": {
+      "concepts": [
+        "queue",
+        "outbox",
+        "idem",
+        "retry",
+        "reconcile",
+        "atomic"
+      ],
+      "metrics": [
+        "loss",
+        "dup",
+        "lag"
+      ],
+      "related": [
+        "19",
+        "20",
+        "26"
+      ]
+    },
+    "11": {
+      "concepts": [
+        "fanout",
+        "cache",
+        "queue",
+        "capacity"
+      ],
+      "metrics": [
+        "fresh",
+        "lag",
+        "p99"
+      ],
+      "related": [
+        "12",
+        "13",
+        "19"
+      ]
+    },
+    "12": {
+      "concepts": [
+        "order",
+        "offset",
+        "identity",
+        "idem"
+      ],
+      "metrics": [
+        "loss",
+        "dup",
+        "fresh"
+      ],
+      "related": [
+        "07",
+        "10",
+        "17"
+      ]
+    },
+    "13": {
+      "concepts": [
+        "indexing",
+        "rank",
+        "cache"
+      ],
+      "metrics": [
+        "fresh",
+        "p99",
+        "hit"
+      ],
+      "related": [
+        "11",
+        "20",
+        "25"
+      ]
+    },
+    "14": {
+      "concepts": [
+        "chunk",
+        "cdn",
+        "adaptive",
+        "queue",
+        "cache",
+        "retry"
+      ],
+      "metrics": [
+        "bytes",
+        "latency-start",
+        "persec"
+      ],
+      "related": [
+        "video",
+        "09",
+        "15",
+        "24"
+      ]
+    },
+    "15": {
+      "concepts": [
+        "chunk",
+        "block",
+        "version",
+        "cache"
+      ],
+      "metrics": [
+        "bytes",
+        "fresh",
+        "ismatch"
+      ],
+      "related": [
+        "drive",
+        "06",
+        "24"
+      ]
+    },
+    "16": {
+      "concepts": [
+        "geo",
+        "indexing",
+        "cache"
+      ],
+      "metrics": [
+        "recall",
+        "p99"
+      ],
+      "related": [
+        "17",
+        "18"
+      ]
+    },
+    "17": {
+      "concepts": [
+        "geo",
+        "fanout",
+        "ttl",
+        "cache"
+      ],
+      "metrics": [
+        "fresh",
+        "loss"
+      ],
+      "related": [
+        "12",
+        "16",
+        "19"
+      ]
+    },
+    "18": {
+      "concepts": [
+        "geo",
+        "cdn",
+        "cache",
+        "indexing"
+      ],
+      "metrics": [
+        "hit",
+        "fresh",
+        "p99"
+      ],
+      "related": [
+        "14",
+        "16",
+        "17"
+      ]
+    },
+    "19": {
+      "concepts": [
+        "queue",
+        "offset",
+        "order",
+        "idem",
+        "durable",
+        "atomic"
+      ],
+      "metrics": [
+        "lag",
+        "dup",
+        "loss"
+      ],
+      "related": [
+        "10",
+        "20",
+        "21"
+      ]
+    },
+    "20": {
+      "concepts": [
+        "slo",
+        "signal",
+        "window"
+      ],
+      "metrics": [
+        "availability",
+        "p99",
+        "series"
+      ],
+      "related": [
+        "01",
+        "02",
+        "10"
+      ]
+    },
+    "21": {
+      "concepts": [
+        "window",
+        "watermark",
+        "idem",
+        "reconcile",
+        "order"
+      ],
+      "metrics": [
+        "dup",
+        "ismatch",
+        "fresh"
+      ],
+      "related": [
+        "08",
+        "19",
+        "26"
+      ]
+    },
+    "22": {
+      "concepts": [
+        "reserve",
+        "atomic",
+        "contention",
+        "idem",
+        "latency",
+        "ttl"
+      ],
+      "metrics": [
+        "ismatch",
+        "wait",
+        "dup"
+      ],
+      "related": [
+        "04",
+        "19",
+        "26"
+      ]
+    },
+    "23": {
+      "concepts": [
+        "queue",
+        "indexing",
+        "retry",
+        "idem"
+      ],
+      "metrics": [
+        "lag",
+        "fresh",
+        "loss"
+      ],
+      "related": [
+        "10",
+        "19",
+        "24"
+      ]
+    },
+    "24": {
+      "concepts": [
+        "chunk",
+        "durable",
+        "version",
+        "replica"
+      ],
+      "metrics": [
+        "bytes",
+        "ismatch",
+        "rto"
+      ],
+      "related": [
+        "14",
+        "15",
+        "23"
+      ]
+    },
+    "25": {
+      "concepts": [
+        "rank",
+        "shard",
+        "order",
+        "idem",
+        "indexing"
+      ],
+      "metrics": [
+        "fresh",
+        "ismatch",
+        "skew"
+      ],
+      "related": [
+        "05",
+        "13",
+        "19"
+      ]
+    },
+    "26": {
+      "concepts": [
+        "idem",
+        "ledger",
+        "retry",
+        "reconcile",
+        "outbox",
+        "identity"
+      ],
+      "metrics": [
+        "dup",
+        "ismatch",
+        "unknown"
+      ],
+      "related": [
+        "10",
+        "22",
+        "27"
+      ]
+    },
+    "27": {
+      "concepts": [
+        "ledger",
+        "reserve",
+        "atomic",
+        "order",
+        "snapshot",
+        "durable",
+        "idem"
+      ],
+      "metrics": [
+        "ismatch",
+        "dup",
+        "unknown"
+      ],
+      "related": [
+        "06",
+        "19",
+        "26"
+      ]
+    },
+    "28": {
+      "concepts": [
+        "order",
+        "snapshot",
+        "durable",
+        "identity",
+        "offset"
+      ],
+      "metrics": [
+        "ismatch",
+        "tail",
+        "rto"
+      ],
+      "related": [
+        "07",
+        "19",
+        "27"
+      ]
+    },
+    "01": {
+      "concepts": [
+        "scale",
+        "balance",
+        "failover",
+        "cache",
+        "replica",
+        "latency"
+      ],
+      "metrics": [
+        "availability",
+        "p99"
+      ],
+      "related": [
+        "lb",
+        "02",
+        "20"
+      ]
+    },
+    "02": {
+      "concepts": [
+        "capacity",
+        "latency",
+        "batch",
+        "slo",
+        "retry"
+      ],
+      "metrics": [
+        "qps",
+        "p99",
+        "bytes"
+      ],
+      "related": [
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "20"
+      ]
+    },
+    "03": {
+      "concepts": [
+        "slo",
+        "capacity",
+        "signal"
+      ],
+      "metrics": [
+        "availability",
+        "p99"
+      ],
+      "related": [
+        "02",
+        "10",
+        "26"
+      ]
+    },
+    "04": {
+      "concepts": [
+        "limit",
+        "window",
+        "atomic",
+        "ttl",
+        "contention"
+      ],
+      "metrics": [
+        "qps",
+        "availability"
+      ],
+      "related": [
+        "rate",
+        "06",
+        "19"
+      ]
+    },
+    "05": {
+      "concepts": [
+        "ring",
+        "shard",
+        "replica",
+        "scale"
+      ],
+      "metrics": [
+        "skew",
+        "bytes"
+      ],
+      "related": [
+        "06",
+        "08",
+        "25"
+      ]
+    },
+    "06": {
+      "concepts": [
+        "quorum",
+        "replica",
+        "linear",
+        "version",
+        "failover"
+      ],
+      "metrics": [
+        "fresh",
+        "availability"
+      ],
+      "related": [
+        "05",
+        "15",
+        "19"
+      ]
+    },
+    "07": {
+      "concepts": [
+        "identity",
+        "order",
+        "shard"
+      ],
+      "metrics": [
+        "dup",
+        "persec"
+      ],
+      "related": [
+        "08",
+        "12",
+        "28"
+      ]
+    },
+    "08": {
+      "concepts": [
+        "identity",
+        "cache",
+        "ttl"
+      ],
+      "metrics": [
+        "hit",
+        "p99"
+      ],
+      "related": [
+        "04",
+        "07",
+        "21"
+      ]
+    },
+    "09": {
+      "concepts": [
+        "queue",
+        "limit",
+        "identity"
+      ],
+      "metrics": [
+        "lag",
+        "dup"
+      ],
+      "related": [
+        "04",
+        "14",
+        "19"
+      ]
+    },
+    "end": {
+      "concepts": [
+        "evaluate",
+        "slo",
+        "signal"
+      ],
+      "metrics": [
+        "p99",
+        "ismatch"
+      ],
+      "related": [
+        "02",
+        "04",
+        "15"
+      ]
+    },
+    "lb": {
+      "concepts": [
+        "balance",
+        "failover",
+        "capacity"
+      ],
+      "metrics": [
+        "rto",
+        "availability"
+      ],
+      "related": [
+        "01",
+        "20"
+      ]
+    },
+    "p1": {
+      "concepts": [
+        "locality",
+        "cache",
+        "latency"
+      ],
+      "metrics": [
+        "access"
+      ],
+      "related": [
+        "02",
+        "p2"
+      ]
+    },
+    "p2": {
+      "concepts": [
+        "contention",
+        "locality",
+        "atomic"
+      ],
+      "metrics": [
+        "persec"
+      ],
+      "related": [
+        "02",
+        "p1",
+        "25"
+      ]
+    },
+    "p3": {
+      "concepts": [
+        "durable",
+        "batch",
+        "latency"
+      ],
+      "metrics": [
+        "p99",
+        "persec"
+      ],
+      "related": [
+        "02",
+        "19",
+        "27"
+      ]
+    },
+    "p4": {
+      "concepts": [
+        "batch",
+        "pipelining",
+        "latency",
+        "signal",
+        "atomic"
+      ],
+      "metrics": [
+        "p99",
+        "bytes"
+      ],
+      "related": [
+        "02",
+        "06",
+        "11"
+      ]
+    },
+    "rate": {
+      "concepts": [
+        "limit",
+        "window",
+        "atomic"
+      ],
+      "metrics": [
+        "qps"
+      ],
+      "related": [
+        "04",
+        "06"
+      ]
+    },
+    "video": {
+      "concepts": [
+        "chunk",
+        "adaptive",
+        "cdn",
+        "queue"
+      ],
+      "metrics": [
+        "bytes",
+        "latency-start",
+        "persec"
+      ],
+      "related": [
+        "14",
+        "09",
+        "24"
+      ]
+    },
+    "drive": {
+      "concepts": [
+        "block",
+        "chunk",
+        "version",
+        "cache"
+      ],
+      "metrics": [
+        "bytes",
+        "ismatch"
+      ],
+      "related": [
+        "15",
+        "06",
+        "24"
+      ]
+    },
+    "ocr": {
+      "concepts": [
+        "extract",
+        "recognize"
+      ],
+      "metrics": [
+        "exact",
+        "cer"
+      ],
+      "related": [
+        "odl",
+        "tess",
+        "cha",
+        "eval"
+      ]
+    },
+    "odl": {
+      "concepts": [
+        "extract",
+        "batch"
+      ],
+      "metrics": [
+        "persec",
+        "exact"
+      ],
+      "related": [
+        "ocr",
+        "tess",
+        "eval"
+      ]
+    },
+    "tess": {
+      "concepts": [
+        "recognize",
+        "extract"
+      ],
+      "metrics": [
+        "cer",
+        "exact"
+      ],
+      "related": [
+        "ocr",
+        "odl",
+        "eval"
+      ]
+    },
+    "cha": {
+      "concepts": [
+        "recognize",
+        "extract"
+      ],
+      "metrics": [
+        "exact",
+        "p99"
+      ],
+      "related": [
+        "ocr",
+        "odl",
+        "eval"
+      ]
+    },
+    "eval": {
+      "concepts": [
+        "evaluate",
+        "recognize",
+        "extract"
+      ],
+      "metrics": [
+        "cer",
+        "exact",
+        "persec",
+        "p95"
+      ],
+      "related": [
+        "ocr",
+        "02",
+        "20"
+      ]
+    }
+  }
+}

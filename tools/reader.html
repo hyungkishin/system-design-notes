@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>대규모 시스템 설계 기초 · 한국어판 학습 노트</title>
+<style>
+:root {
+  --bg:#fffefa; --panel:#f4f5f1; --ink:#1c2e36; --muted:#52646b; --line:#d7dfdc;
+  --accent:#056450; --soft:#dff1e9; --brass:#945214; --measure:775px;
+  font:16px/1.8 "Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+}
+@media(prefers-color-scheme:dark) {
+  :root {--bg:#141d20;--panel:#19262a;--ink:#e0ecea;--muted:#adbfbe;--line:#3a4d4e;--accent:#83dfbe;--soft:#203f38;--brass:#edb372}
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p,ol,ul,figure {margin:0}
+body {background:var(--bg);color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+[hidden] {display:none!important}
+a {color:var(--accent);text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover {color:var(--brass)}
+button,input {font:inherit;color:inherit}
+button {cursor:pointer;background:none;border:0}
+button:hover {color:var(--accent)}
+:focus-visible {outline:3px solid var(--brass);outline-offset:2px}
+.skip {position:absolute;left:8px;top:-10em;padding:6px 10px;background:var(--bg);z-index:5}
+.skip:focus {top:4px}
+header {border-bottom:1px solid var(--line);background:var(--bg)}
+.bar,.layout {max-width:1490px;margin:auto}
+.bar {display:flex;align-items:center;gap:18px;padding:17px 32px;min-height:70px}
+.brand {display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;letter-spacing:-.04em;font-size:20px;font-weight:750}
+.brand svg {width:32px;height:32px;color:var(--accent);flex:none}
+.bar small {font-size:13px;color:var(--muted);border-left:1px solid var(--line);padding-left:18px}
+.actions {margin-left:auto;display:flex;gap:12px;align-items:center;font-size:14px}
+.actions button {padding:4px 8px}
+#toggle {display:none}
+.layout {display:grid;grid-template-columns:clamp(250px,22vw,310px) minmax(0,1fr)}
+#browser {position:sticky;top:0;align-self:start;background:var(--panel);height:100vh;height:100dvh;display:flex;flex-direction:column;border-inline:1px solid var(--line)}
+.controls {padding:24px 17px 0}
+.search {display:flex;gap:7px;align-items:center;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+.search:focus-within {border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.search svg {width:18px;height:18px;flex:none;color:var(--muted)}
+.search input {width:100%;min-width:0;padding:9px 0;background:none;border:none;outline:none;font-size:15px}
+.search input::placeholder {color:var(--muted)}
+kbd {border:1px solid var(--line);line-height:1.4;text-align:center;min-width:20px;font-size:12px;color:var(--muted);border-radius:4px}
+.filters {display:flex;gap:4px;margin:14px 0 0;border-bottom:1px solid var(--line)}
+.filters button {padding:6px 2px;flex:1;font-size:14px;border-bottom:2px solid transparent;color:var(--muted)}
+.filters button[aria-pressed=true] {border-color:var(--accent);color:var(--accent);font-weight:700}
+#status {font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6}
+#list {min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 10px 35px;scrollbar-width:thin}
+#list h2 {font-size:13px;font-weight:740;letter-spacing:0;margin:18px 9px 6px;color:var(--accent)}
+#list a {display:flex;gap:9px;align-items:baseline;padding:7px 10px;line-height:1.52;font-size:14px;border-radius:5px;color:var(--ink);text-decoration:none}
+#list a:hover {background:var(--bg);color:var(--accent)}
+#list a[aria-current=page] {background:var(--soft);color:var(--accent);font-weight:720}
+.num {font:12px/1.6 ui-monospace,monospace;color:var(--muted);flex:none}
+#list small {display:block;font-size:12px;color:var(--muted);word-break:normal}
+#list p {padding:14px 10px;color:var(--muted);font-size:14px}
+main {min-width:0;padding:40px clamp(24px,4vw,67px) 72px;outline:none!important}
+.spread {display:grid;grid-template-columns:minmax(0,var(--measure)) minmax(178px,215px);gap:clamp(30px,4vw,60px);justify-content:center}
+article {min-width:0;font-size:17px;letter-spacing:-.012em}
+h1,h2,h3 {line-height:1.38;letter-spacing:-.035em;text-wrap:balance}
+h1 {font-size:clamp(1.9rem,2.9vw,2.67rem);letter-spacing:-.055em;line-height:1.24;margin:12px 0 20px}
+h2 {font-size:1.3rem;margin:36px 0 13px}
+h3 {font-size:1.07rem;margin:21px 0 6px}
+.kicker {display:flex;align-items:center;gap:10px;font-size:14px;color:var(--accent);font-weight:700;letter-spacing:0}
+.kicker::before {content:"";height:2px;width:25px;background:currentColor}
+.question,.english {font-size:1.16rem;color:var(--muted);margin:0 0 12px;line-height:1.55}
+.lead {font-size:1.1rem}
+.steps {padding:0;list-style:none;counter-reset:seq}
+.steps li {display:flex;gap:15px;padding:11px 0;counter-increment:seq;border-top:1px solid var(--line);line-height:1.65}
+.steps li::before {content:counter(seq,decimal-leading-zero);color:var(--accent);font:600 14px/2 ui-monospace,monospace}
+.scroll {overflow:auto;max-width:100%;margin:18px 0}
+table {width:100%;border-collapse:collapse;text-align:left;font-size:.94rem;line-height:1.65}
+th,td {border-bottom:1px solid var(--line);padding:12px 13px;vertical-align:top;min-width:110px}
+thead th {background:var(--panel);color:var(--muted);border-top:1px solid var(--line);font-size:.86rem}
+tbody th {font-weight:650}
+.compare thead th:first-child {width:23%}
+.compare td {width:38.5%}
+.rule {padding:0 0 0 16px;border-left:3px solid var(--accent);margin:24px 0}
+.rule h2 {font-size:.92rem;letter-spacing:0;color:var(--accent);margin:0 0 5px}
+.warning {border-color:var(--brass)}
+.warning h2 {color:var(--brass)}
+figure {margin-top:22px;padding:13px 0;border-block:1px solid var(--line);font-size:.94rem}
+figure a {font-weight:680}
+figcaption {margin-top:5px;color:var(--muted)}
+.check {margin:0}
+.check dt {font-size:.89rem;font-weight:700;margin:15px 0 3px;color:var(--accent)}
+.check dd {margin:0}
+pre {overflow-x:auto;background:var(--panel);padding:16px 18px;font:14px/1.75 ui-monospace,Menlo,monospace}
+.rail {font-size:14px}
+.rail h2 {margin:24px 0 5px;font-size:14px;letter-spacing:0;color:var(--muted);padding-top:15px;border-top:1px solid var(--line)}
+.rail h2:first-child {margin-top:0;border-top:2px solid var(--accent)}
+.links {padding:0;list-style:none}
+.links a {display:block;text-decoration:none;padding:6px 0;line-height:1.48}
+.links a:hover,.flow a:hover {text-decoration:underline}
+.links small {display:block;color:var(--muted);font-size:.78rem;margin-bottom:1px}
+.refs {font-size:.97rem;columns:2;column-gap:24px}
+.refs li {break-inside:avoid}
+.flow {padding:17px 0;border-top:1px solid var(--line)}
+.flow a {font-weight:700;text-decoration:none}
+.flow p {font-size:1rem;line-height:1.7;margin-top:6px}
+.edge {font-size:.91rem;color:var(--muted);margin:0 8px}
+.next {display:flex;justify-content:space-between;gap:20px;padding-top:20px;border-top:1px solid var(--line);margin-top:38px;font-size:15px}
+.next a {max-width:48%;text-decoration:none}
+.next a:last-child {text-align:right;margin-left:auto}
+.next small {display:block;color:var(--muted)}
+.fine {font-size:.9rem;color:var(--muted);margin-top:12px}
+@media (max-width:1110px) {
+  .spread {display:block;max-width:var(--measure);margin:auto}
+  .rail {display:grid;grid-template-columns:1fr 1fr;column-gap:20px;margin-top:32px}
+  .rail h2,.rail h2:first-child {margin-top:15px;border-top:1px solid var(--line)}
+  .rail .links {margin-bottom:10px}
+}
+@media (max-width:780px) {
+  .layout {display:block}
+  .bar {padding:11px 16px;gap:6px;min-height:57px}
+  .brand {font-size:17px;gap:7px}
+  .brand svg {width:25px;height:25px}
+  .bar small,#print,kbd {display:none}
+  #toggle {display:block;font-weight:700;color:var(--accent);font-size:14px;padding:5px 0}
+  #browser {position:static;height:auto;border:0;border-bottom:1px solid var(--line)}
+  #browser:not(.open) {display:none}
+  .controls {padding:14px 16px 0}
+  #list {max-height:48vh;max-height:48dvh}
+  #list a {font-size:16px;padding:10px}
+  .search input {font-size:16px}
+  main {padding:26px 19px 48px}
+  article {font-size:16px}
+  h1 {font-size:1.75rem}
+  h2 {font-size:1.18rem;margin-top:28px}
+  .lead,.question,.english {font-size:1.05rem}
+  .refs {columns:1}
+  .compare,.compare tbody,.compare tr,.compare th,.compare td {display:block}
+  .compare thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .compare th {border:0;padding:12px 0 5px;color:var(--accent);border-top:1px solid var(--line)}
+  .compare td {width:auto;border:0;padding:3px 0 9px}
+  .compare td:before {content:attr(data-label);display:block;font-size:13px;color:var(--muted);font-weight:700}
+}
+@media print {
+  :root {--bg:white;--ink:black;--muted:#333;--accent:#124439;--line:#aaa;--panel:#eee}
+  #browser,header,.next,.skip {display:none!important}
+  .layout,.spread {display:block;max-width:none}
+  main {padding:0}
+  article {font-size:11pt}
+  .scroll,pre {overflow:visible}
+  pre {white-space:pre-wrap}
+  th,td {min-width:0}
+  h1,h2,h3,dt {break-after:avoid}
+  tr,.flow,.rule,li {break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">본문으로 이동</a>
+<header>
+  <div class="bar">
+    <a class="brand" href="#s-01">
+      <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M7 9v11c0 4 2 5 6 5h9M7 9h11c4 0 6 2 6 6v6M9 22l12-11"/>
+        <rect x="3" y="5" width="8" height="8" rx="2" fill="var(--bg)"/>
+        <circle cx="24" cy="9" r="4" fill="var(--bg)"/>
+        <circle cx="7" cy="25" r="4" fill="var(--bg)"/>
+        <rect x="20" y="21" width="8" height="8" rx="2" fill="currentColor"/>
+      </svg>
+      대규모 시스템 설계 기초
+    </a>
+    <small>한국어판 학습 노트</small>
+    <div class="actions">
+      <button type="button" id="print">현재 글 인쇄</button>
+      <button type="button" id="toggle" aria-controls="browser" aria-expanded="false">목차·검색</button>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <nav id="browser" aria-label="자료 찾기">
+    <div class="controls">
+      <div class="search" role="search">
+        <svg aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg>
+        <input type="search" id="find" placeholder="예) 멱등성, TTL, 전자 지갑" aria-label="본문·개념·지표 검색" aria-controls="list" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
+        <kbd>/</kbd>
+      </div>
+      <div class="filters" role="group" aria-label="검색 범위">
+        <button type="button" data-filter="all" aria-pressed="true">전체</button>
+        <button type="button" data-filter="article" aria-pressed="false">목차</button>
+        <button type="button" data-filter="concept" aria-pressed="false">개념</button>
+        <button type="button" data-filter="metric" aria-pressed="false">지표</button>
+      </div>
+      <div id="status" role="status"></div>
+    </div>
+    <div id="list"></div>
+  </nav>
+  <main tabindex="-1" id="content">
+    <noscript>검색과 장별 탐색을 사용하려면 브라우저에서 자바스크립트를 허용하세요. 한국어판 README에서도 각 장을 읽을 수 있습니다.</noscript>
+  </main>
+</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const {chapters, supplements, concepts, metrics, relations} = JSON.parse(byId('data').textContent);
+const articles = [...chapters, ...supplements];
+const sorted = list => [...list].sort((a,b) => a.term.localeCompare(b.term, 'ko'));
+const groups = [
+  ['1권 · 기초와 사례','article',chapters.slice(0,16)],
+  ['2권 · 응용 설계','article',chapters.slice(16)],
+  ['실험과 운영','article',supplements.slice(0,8)],
+  ['문서 추출과 OCR','article',supplements.slice(8)],
+  ['설계 개념','concept',sorted(concepts)],
+  ['검증 지표','metric',sorted(metrics)]
+];
+const records = new Map(groups.flatMap(([group,kind,list]) =>
+  list.map(x => [x.id,{...x,kind,group,name:x.title || x.term}])));
+const get = id => records.get(id);
+const unique = xs => Array.from(new Set(xs));
+const edgeOf = id => relations.filter(e => e.from === id || e.to === id);
+const refsOf = id => articles.filter(a => [...a.concepts,...a.metrics].includes(id));
+const relatedTo = id => articles.filter(a => a.related.includes(id));
+const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+})[c]);
+const path = id => '#s-'+encodeURIComponent(id);
+const anchor = (id,caption) => '<a href="'+path(id)+'">'+(caption ?? escape(get(id).name))+'</a>';
+function external({url,label}) {
+  return /^https?:\/\/[^\s]+$/i.test(url)
+    ? '<a target="_blank" rel="noopener noreferrer" href="'+escape(url)+'">'+escape(label)+' ↗</a>'
+    : escape(label);
+}
+const norm = s => s.normalize('NFKC').toLowerCase().replace(/[\s./_·–-]+/g,'');
+const labels = x => [x.title,x.term,x.en,...(x.aliases || []),...(x.keywords || [])].filter(Boolean).join(' ');
+function flatten(v) {
+  if (Array.isArray(v)) return v.map(flatten).join(' ');
+  if (v && typeof v === 'object') return Object.values(v).map(flatten).join(' ');
+  return String(v ?? '');
+}
+const corpus = [...records.values()].map(x => {
+  const expanded = x.kind === 'article' ? [...x.concepts,...x.metrics].map(id=>labels(get(id))) :
+    edgeOf(x.id).map(e=>[e.label,e.reason]);
+  const heading = (x.label || '').replace(/0?(\d+)장/,(_,n)=>Number(n)+'장');
+  const padded = heading.replace(/(\d+)장/,(_,n)=>n.padStart(2,'0')+'장');
+  return {x,key:norm(labels(x)),body:norm(flatten([x,heading,padded,expanded]))};
+});
+const input = byId('find'), drawer = byId('browser'), list = byId('list'), main = byId('content');
+const toggle = byId('toggle'), mobile = matchMedia('(max-width: 780px)');
+let scope = 'all', current;
+function setDrawer(visible) {
+  drawer.classList.toggle('open',visible);
+  toggle.setAttribute('aria-expanded', String(visible));
+  toggle.textContent = visible ? '닫기' : '목차·검색';
+  if (visible) input.focus();
+}
+function selectLink() {
+  for (const item of list.querySelectorAll('a')) {
+    if (item.hash === path(current.id)) item.setAttribute('aria-current','page');
+    else item.removeAttribute('aria-current');
+  }
+}
+function renderList() {
+  const tokens = input.value.trim().split(/\s+/).map(norm).filter(Boolean);
+  const hits = corpus.filter(({x,body}) =>
+    (scope==='all' || x.kind===scope) && tokens.every(t => body.includes(t)));
+  const titleMatches = new Set(hits.filter(h => tokens.every(t => h.key.includes(t))).map(h=>h.x.id));
+  const grouped = new Map();
+  for (const {x} of hits) {
+    const group = tokens.length && titleMatches.has(x.id) ? '제목·용어 일치' : x.group;
+    if (!grouped.has(group)) grouped.set(group,[]);
+    grouped.get(group).push(x);
+  }
+  const order = ['제목·용어 일치',...groups.map(g => g[0])];
+  byId('status').textContent = tokens.length ? '검색 결과 '+hits.length+'건' :
+    (scope==='all' ? '본문 '+articles.length+'편 · 개념 '+concepts.length+'개 · 지표 '+metrics.length+'개' : '전체 '+hits.length+'개');
+  list.innerHTML = order.filter(g => grouped.has(g)).map(g => '<h2>'+g+'</h2>'+grouped.get(g).map(x => {
+    const hint = x.kind==='article' ? '<span class="num">'+escape(x.label)+'</span>' : '';
+    return anchor(x.id,hint+'<span>'+escape(x.name)+(x.en?'<small>'+escape(x.en)+'</small>':'')+'</span>');
+  }).join('')).join('') || '<p>일치하는 항목이 없습니다. 검색 범위를 전체로 바꾸거나 단어를 줄여 보세요.</p>';
+  selectLink();
+  list.scrollTop = 0;
+}
+function showCurrent() {
+  const item = list.querySelector('[aria-current]');
+  if (!item) return;
+  const box = item.getBoundingClientRect(), view = list.getBoundingClientRect();
+  if (box.top < view.top || box.bottom > view.bottom)
+    list.scrollTop += box.top-view.top-view.height/3;
+}
+function links(title,ids,reverse=false) {
+  const items=unique(ids).filter(id=>get(id) && id!==current.id);
+  if (!items.length) return '';
+  return '<div><h2>'+title+'</h2><ul class="links'+(reverse?' refs':'')+'">'+items.map(id=>{
+    const x=get(id);
+    return '<li>'+anchor(id,(x.label ? '<small>'+escape(x.label)+'</small>' : '')+escape(x.name))+'</li>';
+  }).join('')+'</ul></div>';
+}
+function table(rows,compare=false) {
+  if (!rows.length) return '';
+  const [cols,...body] = rows;
+  return '<div class="scroll"><table'+(compare?' class="compare"':'')+'><thead><tr>'+
+    cols.map(c=>'<th scope="col">'+escape(c)+'</th>').join('')+'</tr></thead><tbody>'+
+    body.map(row=>'<tr>'+row.map((c,i)=> i ?
+      '<td data-label="'+escape(cols[i])+'">'+escape(c)+'</td>' :
+      '<th scope="row">'+escape(c)+'</th>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function rule(title,text,warn=false) {
+  return text ? '<div class="rule'+(warn?' warning':'')+'"><h2>'+title+'</h2><p>'+escape(text)+'</p></div>' : '';
+}
+function chapter(x) {
+  const figure = x.figure?.url ? '<figure>'+external({url:x.figure.url,label:'영문 노트의 그림 보기'})+
+    '<figcaption>'+escape(x.figure.caption)+'</figcaption></figure>' : '';
+  return '<p class="question">'+escape(x.question)+'</p><p class="lead">'+escape(x.answer)+'</p>'+
+    rule('지켜야 할 조건',x.invariant)+
+    '<h2>'+(['02','03','end'].includes(x.id)?'진행 순서':'처리 과정')+'</h2><ol class="steps">'+x.steps.map(s=>'<li>'+escape(s)+'</li>').join('')+'</ol>'+figure+
+    '<h2>선택 기준</h2>'+table([['대안','적합한 조건','비용과 제약'],...x.options.map(o=>[o.name,o.when,o.cost])],true)+
+    '<h2>적용 예시</h2><p>'+escape(x.example)+'</p>'+rule('실패할 수 있는 경우',x.failure,true);
+}
+function supplement(x) {
+  return '<p class="lead">'+escape(x.answer)+'</p>'+table(x.table)+
+    x.notes.map(n=>'<h2>'+escape(n.title)+'</h2><p>'+escape(n.body)+'</p>').join('')+
+    (x.code.length?'<pre><code>'+escape(x.code.join('\n'))+'</code></pre>':'');
+}
+function flows(edges,id) {
+  if (!edges.length) return '';
+  const endpoint = key => key===id ? '<strong>'+escape(get(key).name)+'</strong>' : anchor(key);
+  return '<h2>개념 간 관계</h2>'+edges.map(e=>
+    '<div class="flow">'+endpoint(e.from)+'<span class="edge">→ '+escape(e.label)+' →</span>'+
+    endpoint(e.to)+'<p>'+escape(e.reason)+'</p>'+
+    (id===e.example?'':'<small>적용 사례　'+anchor(e.example)+'</small>')+'</div>').join('');
+}
+function article(x) {
+  const sources = x.sources || (x.url?[{url:x.url,label:x.id==='end'?'1권 목차':'영문 학습 노트'}]:[]);
+  const neighbors = unique([...x.related,...relatedTo(x.id).map(a=>a.id)]);
+  const right = links('관련 개념',x.concepts)+links('검증 지표',x.metrics)+links('함께 읽기',neighbors);
+  const index=articles.findIndex(a=>a.id===x.id);
+  const page = (a,t) => a ? anchor(a.id,'<small>'+t+' · '+escape(a.label)+'</small>'+escape(a.title)) : '<span></span>';
+  const body = (x.steps ? chapter(x) : supplement(x))+
+    '<h2>검증 방법</h2><dl class="check"><dt>절차</dt><dd>'+escape(x.test)+'</dd><dt>판정 기준</dt><dd>'+escape(x.expect)+'</dd></dl>'+
+    flows(relations.filter(e=>e.example===x.id),x.id)+
+    (sources.length?'<h2>참고 자료</h2><ul class="links">'+sources.map(s=>'<li>'+external(s)+'</li>').join('')+'</ul>':'')+
+    '<nav aria-label="앞뒤 글" class="next">'+page(articles[index-1],'이전')+page(articles[index+1],'다음')+'</nav>';
+  return {body,right};
+}
+function entry(x) {
+  const refs=refsOf(x.id);
+  const alias=(x.aliases||[]).filter(t=>t!==x.en && t!==x.term);
+  let body=(x.en?'<p class="english" lang="en">'+escape(x.en)+'</p>':'')+
+    '<p class="lead">'+escape(x.definition)+'</p>'+
+    (alias.length?'<p class="fine">다른 표기　'+escape(alias.join(' · '))+'</p>':'')+
+    (x.keywords?.length?'<p class="fine">관련 검색어　'+escape(x.keywords.join(' · '))+'</p>':'')+
+    rule('해석할 때 주의할 점',x.caution,true);
+  body+=flows(edgeOf(x.id),x.id);
+  body+=links('이 항목을 다룬 글',refs.map(a=>a.id),true);
+  const right = x.kind==='concept' ?
+    links('같은 글에 나온 지표',refs.flatMap(a=>a.metrics)) :
+    links('같은 글에 나온 개념',refs.flatMap(a=>a.concepts));
+  return {body,right};
+}
+function openPage(initial=false) {
+  const file = location.hash;
+  if (file==='#content') { main.focus(); return; }
+  current = [...records.values()].find(x=>path(x.id)===file) || get('01');
+  const {body,right} = current.kind==='article' ? article(current) : entry(current);
+  document.title=current.name+' · 대규모 시스템 설계 기초';
+  const kicker=current.label || current.group;
+  main.innerHTML='<div class="spread"><article><div class="kicker">'+escape(kicker)+
+    '</div><h1>'+escape(current.name)+'</h1>'+body+'</article><aside class="rail" aria-label="연관 자료">'+right+'</aside></div>';
+  if (initial) renderList();
+  else selectLink();
+  setDrawer(false);
+  if (!initial) main.focus({preventScroll:true});
+  window.scrollTo(0,0);
+  showCurrent();
+}
+byId('print').onclick=()=>window.print();
+toggle.onclick=()=>{ setDrawer(!drawer.classList.contains('open')); showCurrent(); };
+for (const b of document.querySelectorAll('[data-filter]')) b.onclick=()=>{
+  scope=b.dataset.filter;
+  for (const other of document.querySelectorAll('[data-filter]'))
+    other.setAttribute('aria-pressed',String(other===b));
+  renderList();
+};
+input.addEventListener('input',renderList);
+document.addEventListener('keydown',e=>{
+  if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key==='/' && e.target!==input) {
+    e.preventDefault();
+    if (mobile.matches) setDrawer(true);
+    input.focus(); input.select();
+  } else if (e.key==='Escape') {
+    if (input.value) { input.value=''; renderList(); showCurrent(); }
+    else if (mobile.matches && drawer.classList.contains('open')) { setDrawer(false); toggle.focus(); }
+    else main.focus();
+  } else if (e.key==='Enter' && e.target===input) {
+    e.preventDefault();
+    list.querySelector('a')?.click();
+  }
+});
+document.addEventListener('click',e=>{
+  const link=e.target.closest('a[href^="#s-"]');
+  if (link && link.hash===location.hash && !e.ctrlKey && !e.metaKey) openPage();
+});
+window.addEventListener('hashchange',()=>openPage());
+openPage(true);
+</script>
+</body>
+</html>

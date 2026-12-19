@@ -1,0 +1,139 @@
+[
+  {
+    "articles": [
+      "01",
+      "20",
+      "03"
+    ],
+    "label": "Google SRE · 분산 시스템을 모니터링할 때 살펴볼 지표",
+    "url": "https://sre.google/sre-book/monitoring-distributed-systems/"
+  },
+  {
+    "articles": [
+      "02",
+      "20",
+      "end"
+    ],
+    "label": "Prometheus · 히스토그램과 백분위수 계산",
+    "url": "https://prometheus.io/docs/practices/histograms/"
+  },
+  {
+    "articles": [
+      "04",
+      "09",
+      "10",
+      "23",
+      "26"
+    ],
+    "label": "AWS · 타임아웃과 재시도, 백오프와 지터",
+    "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+  },
+  {
+    "articles": [
+      "05",
+      "06"
+    ],
+    "label": "Amazon Dynamo · 데이터 분할과 복제, 버전 관리",
+    "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+  },
+  {
+    "articles": [
+      "06"
+    ],
+    "label": "Jepsen · 선형 일관성의 정의와 적용 범위",
+    "url": "https://jepsen.io/consistency/models/linearizable"
+  },
+  {
+    "articles": [
+      "06"
+    ],
+    "label": "Apache Cassandra · 정족수 읽기와 읽기 복구",
+    "url": "https://cassandra.apache.org/doc/latest/cassandra/managing/operating/read_repair.html"
+  },
+  {
+    "articles": [
+      "06",
+      "lb"
+    ],
+    "label": "etcd · 네트워크 분할과 다수 노드 장애",
+    "url": "https://etcd.io/docs/v3.5/op-guide/failures/"
+  },
+  {
+    "articles": [
+      "10",
+      "19",
+      "26"
+    ],
+    "label": "AWS · 트랜잭셔널 아웃박스와 중복 전송",
+    "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html"
+  },
+  {
+    "articles": [
+      "12",
+      "19",
+      "28"
+    ],
+    "label": "Apache Kafka · 로그, 복제와 메시지 전달 보장",
+    "url": "https://kafka.apache.org/41/design/design/"
+  },
+  {
+    "articles": [
+      "21"
+    ],
+    "label": "Apache Flink · 이벤트 시간과 워터마크",
+    "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/"
+  },
+  {
+    "articles": [
+      "21"
+    ],
+    "label": "Apache Beam · 늦게 도착한 데이터의 처리",
+    "url": "https://beam.apache.org/documentation/programming-guide/#watermarks-and-late-data"
+  },
+  {
+    "articles": [
+      "22",
+      "27"
+    ],
+    "label": "PostgreSQL · 트랜잭션 격리 수준과 동시 갱신",
+    "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+  },
+  {
+    "articles": [
+      "14",
+      "15",
+      "24"
+    ],
+    "label": "Amazon S3 · 멀티파트 업로드의 시작과 완료",
+    "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+  },
+  {
+    "articles": [
+      "26",
+      "27"
+    ],
+    "label": "Stripe · 같은 결제 요청을 재시도하는 기준",
+    "url": "https://docs.stripe.com/api/idempotent_requests"
+  },
+  {
+    "articles": [
+      "26"
+    ],
+    "label": "Stripe · 웹훅의 중복과 도착 순서",
+    "url": "https://docs.stripe.com/webhooks"
+  },
+  {
+    "articles": [
+      "p3"
+    ],
+    "label": "PostgreSQL · 쓰기 전 로그와 내구성",
+    "url": "https://www.postgresql.org/docs/current/wal-intro.html"
+  },
+  {
+    "articles": [
+      "p4"
+    ],
+    "label": "Redis · 파이프라이닝과 네트워크 왕복",
+    "url": "https://redis.io/docs/latest/develop/using-commands/pipelining/"
+  }
+]

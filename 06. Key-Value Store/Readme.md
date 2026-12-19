@@ -29,34 +29,30 @@ A single server's memory is limited, requiring a **distributed approach** for sc
 A **distributed key-value store** partitions data across multiple servers and must address trade-offs outlined by the **CAP theorem**.
 
 ### CAP Theorem
-1. **Consistency:** All clients see the same data simultaneously.
-2. **Availability:** The system responds to every request, even if some nodes are down.
-3. **Partition Tolerance:** The system continues to operate despite network partitions.
 
-**Trade-off:** According to CAP theorem only two of the three guarantees can be achieved.
+1. **Consistency (linearizability)** means each operation appears to take effect at a single instant between its invocation and its response.
+2. **Availability** means every request to a non-failing node eventually completes successfully.
+3. **Partition tolerance** accounts for the possibility that groups of nodes cannot exchange messages indefinitely.
+
+During a network partition, a replicated key-value store cannot guarantee both linearizability and availability for every request. When replicas can communicate, both guarantees may hold.
 
 <p align="center">
   <img src="./images/cap.png" alt="CAP" width="400">
 </p>
 
-#### System Types:
-- **CP Systems:** Consistency and partition tolerance while sacrificing availability (e.g., banking systems).
-- **AP Systems:** Availability and partition tolerance while sacrificing consistency (e.g., eventual consistency).
-- **CA Systems:** Consistency and Availability while sacrificing partition tolerance.
+#### System Types
 
-    **Since network failure is unavoidable, a distributed system must tolerate network partition. Thus, a CA system cannot exist in real-world applications.**
+Suppose all three nodes are running, but a network partition isolates `n3` from `n1` and `n2`.
 
-    In a distributed system, partitions are inevitable. When a partition occurs, we must choose between consistency and availability. For example, if node n3 goes down, 
-    any data written to nodes n1 or n2 cannot be propagated to n3. Conversely, if data is written to n3 but not yet propagated to n1 and n2, nodes n1 and n2 will have stale data.
+<p align="center">
+  <img src="./images/server-down.png" alt="Node n3 is unreachable from n1 and n2" width="400">
+</p>
 
-    <p align="center">
-    <img src="./images/server-down.png"  alt="Server down" width="400">
-    </p>
-    
-- If we choose CP system, we must block all write operations to n1 and n2 to avoid data inconsistency.
-- If we choose AP system, the system keeps accepting reads, even though it might return stale data. 
-For writes, n1 and n2 keep accepting writes,
-and data will be synced to n3 when the network partition is resolved.
+- In a **CP** system using majority-based consensus, `n1` and `n2` can commit writes once they have a leader. The isolated `n3` cannot commit writes on its own.
+- In an **AP** system, both sides can accept local reads and writes. Reads may return stale data, and concurrent updates may need reconciliation when communication resumes.
+- The **CA** case assumes reliable communication between replicas and excludes the partition shown here.
+
+See [Gilbert and Lynch, *Perspectives on the CAP Theorem*, §2](https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer2.pdf).
 
 ---
 
@@ -81,7 +77,7 @@ Since data is replicated at multiple nodes, it must be synchronized across repli
   - `N`: Total replicas.
   - `W`: Write quorum size. For a write to be considered successful, write must be acknowledged from W replicas.
   - `R`: Read quorum size. For a read to be considered as successful, read must wait for responses from at least R replicas.
-  - **Rule:** `W + R > N` ensures strong consistency.
+  - **Quorum intersection** holds when `W + R > N` and both operations use the same fixed set of `N` replicas. Every read quorum then shares at least one replica with every write quorum.
   - The configuration of W, R and N is a typical tradeoff between latency and consistency. 
 
     <p align="center">
@@ -90,8 +86,8 @@ Since data is replicated at multiple nodes, it must be synchronized across repli
     
     - If R = 1 and W = N, the system is optimized for a fast read.
     - If W = 1 and R = N, the system is optimized for fast write.
-    - If W + R > N, strong consistency is guaranteed (Usually N = 3, W = R = 2).
-    - If W + R <= N, strong consistency is not guaranteed.
+    - With `N = 3` and `W = R = 2`, any two quorums overlap. Linearizability also depends on how the protocol orders concurrent writes and handles partially completed writes.
+    - With `W + R <= N`, the two quorums can be disjoint. A sloppy quorum can also lose overlap by substituting replicas outside the original set.
 
 - **Models**:
   - **Strong Consistency:** A read operation returns a value corresponding to the result of the most updated write data item.
@@ -100,44 +96,35 @@ Since data is replicated at multiple nodes, it must be synchronized across repli
 
 
 ### 4. Inconsistency Resolution
-Replication gives high availability but causes inconsistencies among replicas. Versioning and
-vector locks are used to solve inconsistency problems.
+Replicas can diverge when they accept independent updates. **Vector clocks** track the causal relationships between versions.
 - **Versioning:** 
-    - Use **vector clocks** to track data versions and resolve conflicts.
     - Versioning means treating each data modification as a new immutable version of data.
         <div>
         <img src="./images/consistent-server.png"   alt="Consisten hashing" width="400">
         <img src="./images/inconsistent-server.png"   alt="Inconsistent server" height="230">
         </div>
     
-    - Server 1 changes the name , and server 2 also changes the name. These two changes are performed simultaneously. Now, we have conflicting values, called versions v1 and v2.
+    - Suppose servers 1 and 2 both update the same name without observing each other’s changes. Versions `v1` and `v2` are concurrent even if the writes occurred at different times.
 
 
 - **Vector Clock**
-    1. **Setup**: A vector clock is a [server, version] pair associated with a data item. It can be used to check
-        if one version precedes, succeeds, or in conflict with others.
-        - Assume a vector clock represented by D([S1, v1], [S2, v2], …, [Sn, vn]), If data item D is written to server
-        Si, the system must perform one of the following tasks.
-        - Where: `D` is the data item.`Si` is the server identifier.`vi` is the version counter for the data at server `Si`.
-
-    2. **Updating the Vector Clock:**  When a data item is modified at a server:
-        - If the server exists in the vector clock, its version counter is incremented.
-        - Otherwise, a new entry is added to the vector clock.
-
-    3. **Conflict Detection:**
-        - **No Conflict:** A version X is an ancestor of version Y if all counters in X are less than or equal to those in Y.
-        - **Conflict Exists:** Two versions are siblings if there is at least one counter in Y that is less than its counterpart in X.
-
-    4. **Conflict Resolution:** When conflicts are detected (sibling versions), the system relies on application-specific logic or client intervention to   reconcile the data.
+    1. **Initialize** a vector clock with one counter per participating server for a given key. Treat missing entries as zero.
+    2. **Update** the clock supplied with each write by incrementing the coordinating server’s counter.
+    3. **Compare** the clocks for versions `X` and `Y`.
+        - **Equal** clocks record the same causal history.
+        - `X` is an **ancestor** of `Y` if every counter in `X` is at most its counterpart in `Y` and at least one is smaller.
+        - Versions are **concurrent** if each clock has at least one counter greater than its counterpart in the other. For example, `(2, 1)` and `(1, 2)` are concurrent, while `(2, 2)` succeeds both.
+    4. **Reconcile** concurrent versions using application-specific rules or client input. Merge their clocks by taking the maximum of each counter before recording the new write.
 
         <p align="center">
-        <img src="./images/vector-clock.png"  alt="Server hashing" width="500">
+        <img src="./images/vector-clock.png"  alt="Causal relationships between versions" width="500">
         </p>
 
 - **Challenges:**
   - Increased complexity for clients.
   - Vector clock size may grow with many updates, requiring trimming strategies to limit its size.
 
+See [DeCandia et al., *Dynamo*, §§4.4–4.6](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf) for versioning, quorum reads and writes, and temporary replica substitution.
 
 ### 5. Handling Failures
 

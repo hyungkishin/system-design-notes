@@ -1,0 +1,47 @@
+# 대규모 시스템 설계 기초
+
+[장별 해설](docs/ko/README.md)　·　[장애 분석 실습](docs/ko/cases.md)　·　[시스템 설계 온톨로지](ontology/README.md)　·　[지표 사전](ontology/metrics.md)　·　[검색용 HTML](docs/ko/index.html)
+
+**결제사가 승인한 직후 연결이 끊겼다. 같은 주문을 다시 결제해도 될까?**
+
+응답이 없다는 사실만으로 승인 실패를 판단할 수 없다. 기존 결제 시도를 미확정으로 기록하고, 결제사 거래 내역과 내부 원장을 대조한다. 재시도가 필요하다면 결제사가 같은 멱등 키로 중복 승인을 방지하는 기간부터 확인한다.
+
+[결제 설계와 대안](docs/ko/chapters/26.md) → [응답 유실과 웹훅 중복 재현](docs/ko/cases.md#pay) → [미확정 거래 수 계산](ontology/metrics.md#s-unknown)
+
+## 증상에서 원인 찾기
+
+| 관측한 현상 | 먼저 확인할 사항 | 관련 설계 |
+| --- | --- | --- |
+| [소비 지연이 0인데 알림을 못 받았다](docs/ko/cases.md#notify) | 발송 대상 ID와 발송 업체가 전달을 확인한 ID의 차이 | [알림](docs/ko/chapters/10.md) · [메시지 큐](docs/ko/chapters/19.md) |
+| [이틀 중 하루만 예약됐다](docs/ko/cases.md#booking) | 날짜별 재고 갱신과 예약 확정을 같은 트랜잭션에서 처리했는지 | [호텔 예약](docs/ko/chapters/22.md) · [원자성](ontology/concepts.md#s-atomic) |
+| [초당 100건이 한도인데 119건을 처리했다](docs/ko/chapters/rate.md) | 기준이 임의의 1초인지, 토큰의 평균 충전 속도인지 | [처리율 제한](docs/ko/chapters/04.md) · [시간 구간 집계](ontology/concepts.md#s-window) |
+| [서버를 늘렸는데 주문 조회가 더 느려졌다](docs/ko/chapters/01.md) | 요청 대기와 DB 연결 대기가 각각 얼마나 늘었는지 | [규모 추정](docs/ko/chapters/02.md) · [부하 분산](docs/ko/chapters/lb.md) |
+| [문서 변환은 빨라졌지만 금액이 틀린다](docs/ko/cases.md#pdf) | 문자를 잘못 읽었는지, 표의 다른 열에서 값을 가져왔는지 | [PDF 추출](docs/ko/chapters/ocr.md) · [정확도 비교](docs/ko/chapters/eval.md) |
+
+## 먼저 풀어 볼 문제
+
+> 복제본 3개 중 2개에 쓰고 2개에서 읽는다. 두 집합은 반드시 겹친다. 이 조건만으로 연속해서 읽은 값이 버전 8에서 7로 돌아가는 일을 막을 수 있을까?
+
+쓰기 요청이 복제본 하나에만 도착한 뒤 중단된 경우를 생각해 보자. 첫 조회에 그 복제본이 포함되고 다음 조회에서는 빠질 수 있다. [6장 해설](docs/ko/chapters/06.md)과 [실행 예제](tools/examples.py)에서 읽기 복구 전후를 비교할 수 있다.
+
+## 목차 읽는 법
+
+『가상 면접 사례로 배우는 대규모 시스템 설계 기초』 한국어판 순서로 정리했다. 각 장에 설계 질문과 대안, 처리 과정, 실패 사례, 검증 절차를 담았다. 영문 노트의 16번부터는 한국어판 2권이다. 1권 16장에는 별도의 복습 과제를 실었다.
+
+@@CONTENTS@@
+
+## 활용 방법
+
+[검색용 HTML](docs/ko/index.html)을 내려받아 브라우저에서 열면 본문과 개념, 지표를 오가며 검색할 수 있다. 영어 용어와 약어로도 검색할 수 있다.
+
+Python 3.9 이상에서 아래 명령을 실행하면 같은 개념이 쓰이는 장과 검증 기준을 찾거나, 네 가지 설계 사례를 직접 시험할 수 있다.
+
+```sh
+python3 tools/notes.py query 멱등성
+python3 tools/notes.py path 재시도 원자성
+python3 tools/examples.py
+```
+
+[영문 노트 원본](https://github.com/liquidslr/system-design-notes) · [책과 참고 문헌](docs/ko/references.md) · [온톨로지 데이터와 편집 방법](ontology/README.md#maintain)
+
+[System Design Interview, Volumes 1 and 2](https://bytebytego.com/courses/system-design-interview) · The English chapters and illustrations are available in the numbered directories above.
