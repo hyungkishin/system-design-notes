@@ -1,5 +1,10 @@
 
 # [System Design Interview - An Insider's Guide (Vol 1 and 2)](https://bytebytego.com/courses/system-design-interview)
+
+**[한국어 자료집](./docs/ko/README.md)** · [검색용 HTML](./docs/ko/index.html)
+
+『가상 면접 사례로 배우는 대규모 시스템 설계 기초』 1·2권의 장별 질문과 검증 방법, 성능 실험 해설, PDF 추출 및 OCR 도구 비교를 담았습니다. 검색하려면 HTML 파일을 내려받아 브라우저에서 여세요.
+
 These notes are based on the System Design Interview books - [Vol 1 and Vol 2 2nd Ed](https://www.goodreads.com/book/show/54109255-system-design-interview-an-insider-s-guide) 
 
 Check the notes here: https://pagefy.io/system-design/system-design-interview-by-alex-xu
@@ -10,7 +15,7 @@ Check the notes here: https://pagefy.io/system-design/system-design-interview-by
  * [Chapter 1 - Scale From Zero To Millions Of Users](./01.%20Scaling/)
  * [Chapter 2 - Back-of-the-envelope Estimation](./02.%20Back%20Of%20the%20Envelope%20Estimation/)
  * [Chapter 3 - A Framework For System Design Interviews](./03.%20System%20Design%20Framework/)
- * [Chapter 4 - Design A Rate Limiter](./04.%20Rate%20Limiter//)
+ * [Chapter 4 - Design A Rate Limiter](./04.%20Rate%20Limiter/)
  * [Chapter 5 - Design Consistent Hashing](./05.%20Consistent%20Hashing/)
  * [Chapter 6 - Design A Key-Value Store](./06.%20Key-Value%20Store/)
  * [Chapter 7 - Design A Unique ID Generator In Distributed Systems](./07.%20Unique-Id%20Generator/)
